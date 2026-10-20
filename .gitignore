@@ -1,0 +1,11 @@
+# Eval run output (reports, transcripts); regenerated on every run
+plugins/frc-mentor/evals/results/
+
+# Teaching digests are for mentors only; keep them out of the shared repo
+digests/
+
+# Personal Claude Code settings
+.claude/settings.local.json
+
+# Type files Claude Code writes beside a loaded mod
+plugins/*/.claude-plugin/types/

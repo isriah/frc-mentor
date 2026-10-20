@@ -1,0 +1,13 @@
+{
+  "extraKnownMarketplaces": {
+    "frc-mentor": {
+      "source": {
+        "source": "directory",
+        "path": "C:/path/to/frc-mentor"
+      }
+    }
+  },
+  "enabledPlugins": {
+    "frc-mentor-tools@frc-mentor": true
+  }
+}

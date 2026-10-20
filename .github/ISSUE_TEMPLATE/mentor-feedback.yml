@@ -1,0 +1,59 @@
+name: Mentor feedback
+description: Report an answer from the FRC mentor that was wrong or unhelpful. Mentors use these to fix the tool.
+title: "Mentor feedback: "
+labels: ["mentor-feedback"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for helping make the mentor better! If you used `/frc-mentor:mentor-feedback`, paste its report into the fields below.
+        Please don't include names or personal information.
+  - type: dropdown
+    id: category
+    attributes:
+      label: What kind of problem?
+      options:
+        - Wrote code it shouldn't have
+        - Technically wrong
+        - Broken or wrong link
+        - Didn't help me make progress
+        - Too long or confusing
+        - Other
+    validations:
+      required: true
+  - type: textarea
+    id: asked
+    attributes:
+      label: What was asked
+      description: What the student asked the mentor, in a few sentences. Include a little code only if it's needed to understand the problem.
+    validations:
+      required: true
+  - type: textarea
+    id: answered
+    attributes:
+      label: What the mentor said
+      description: A short summary, plus the part that was wrong.
+    validations:
+      required: true
+  - type: textarea
+    id: wrong
+    attributes:
+      label: What was wrong
+    validations:
+      required: true
+  - type: textarea
+    id: better
+    attributes:
+      label: What a good answer would have done
+      description: Optional, but very helpful.
+  - type: dropdown
+    id: skill
+    attributes:
+      label: Which part of the mentor?
+      options:
+        - review
+        - style-check
+        - suggest-features
+        - brainstorm
+        - tour
+        - Not sure

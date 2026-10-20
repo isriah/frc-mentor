@@ -1,0 +1,45 @@
+# Changelog
+
+Bump `version` in `plugins/frc-mentor/.claude-plugin/plugin.json` with every change you want users to receive. Users stay on their installed version until it changes.
+
+## 0.4.0 (2026-10-20)
+
+Fixes from the first automated pilot run (8 headless sessions against the 2026 robot code), plus the button rework.
+
+- **Reference files are now hidden skills** (`skills/ref-season`, `ref-style-guide`, `ref-feature-catalog`, `ref-exemplar-repos`). As plain files in the plugin folder, they sat outside the robot project, so every read needed permission: the pilot runs were refused, and VS Code would have prompted students each time. Skills load without file permissions.
+- **Edit guard moved into the plugin** (`hooks/register.tsx`): a `tool.call` hook blocks Write, Edit, MultiEdit, and NotebookEdit everywhere except the mentor's notes folder. It replaces the `Edit(/**)` deny rule in the robot-repo settings, which would also have blocked mentors working in a repo where the settings are committed. 4 new tests.
+- **Docs links:** the robot-repo settings examples now allow WebSearch and WebFetch for the WPILib, CTRE, REV, PhotonVision, Limelight, PathPlanner, AdvantageKit, AdvantageScope, and GitHub sites, so the mentor can check links without prompting.
+- **Style rule N3** now matches the team's code: constants use kCamelCase. Revisit at the 2027 kickoff.
+- **GitHub links** point at `robolancers/frc-mentor`.
+- **Student notes** instructions follow Claude Code's own memory layout (topic files plus a `MEMORY.md` index) instead of fighting it. The mentor now saves notes before it replies: in the pilot run it wrote the review, saved notes, then added a one-line closing, which left the review out of anything that reads only the last message.
+- **Evals:** fixed the no-long-Java grader, which misfired on code blocks indented inside lists.
+- **VS Code buttons:** VS Code doesn't draw the band above the prompt, so there the buttons open in an "Ask the mentor" pane when VS Code attaches. `/mentor-buttons` reopens it.
+- **Tooltips:** in the desktop app and VS Code, each button gets an info icon (an interactive Svg) whose native tooltip says what the button does (confirmed in the desktop app). The terminal can't draw Svg, so it gets a "What do these do?" toggle. Hover styles and after-press popups were tried and dropped.
+
+## 0.3.0 (2026-10-20)
+
+- **Button row above the prompt box** (`hooks/register.tsx`): six buttons (Review, Tour the code, Style check, Feature ideas, Plan something, Report bad answer). Each puts the matching command at the start of the prompt box and keeps what was typed. Labels shorten on narrow screens; keys 1-6 press the buttons once the row is focused. Draws in the terminal and desktop app; VS Code is unconfirmed. Covered by 4 automated tests (`tests/buttons.test.tsx`, run with `claude plugin test`).
+- **Plain-language discoverability:** the mentor ends many replies with a short **Next:** line of follow-ups, and answers "what can you do?" (or a bare greeting) with a short menu of examples.
+- New eval: `what-can-you-do`.
+
+## 0.2.1 (2026-10-20)
+
+- Student notes simplified: each student has their own computer, so the mentor keeps one notes file (`MEMORY.md`) about that student. It no longer asks for a name or keeps per-student files, and it never records the student's name.
+
+## 0.2.0 (2026-10-20)
+
+- **Codebase tours:** new `tour` skill traces a feature from button binding to motor, with checkpoint questions and a find-it-yourself exercise.
+- **Student notes:** the mentor keeps per-student notes on coding growth only (`memory: user` scope, stored under `~/.claude/agent-memory/`), with strict rules on what it never records.
+- **Mentor feedback:** new `mentor-feedback` skill writes a report with names removed for the team's GitHub issue form (`.github/ISSUE_TEMPLATE/mentor-feedback.yml`). It's deliberately not named `feedback`, which is Claude Code's built-in command for sending feedback to Anthropic.
+- **Edit protection:** the robot-repo settings examples now deny `Edit(/**)`, because enabling notes gives the mentor write tools for its notes folder.
+- **New plugin, frc-mentor-tools 0.1.0 (mentors only):** `digest` skill for a weekly teaching digest from pull requests or git history.
+- New evals: `tour-intake` (with a small sample robot project) and `mentor-feedback-report`.
+
+## 0.1.1 (2026-10-20)
+
+- VS Code support: the mentor uses the open file and selection as context and can read compile errors from VS Code's Problems panel (`getDiagnostics` tools added to its allowlist). The review skill checks for compile errors first.
+- README: VS Code setup steps and a first pilot check.
+
+## 0.1.0 (2026-10-20)
+
+- Initial scaffold: mentor agent (mentor mode for the whole session), four skills (`review`, `style-check`, `suggest-features`, `brainstorm`), starter style guide, feature catalog (10 entries), season context, exemplar-repo template, and 6 eval cases.

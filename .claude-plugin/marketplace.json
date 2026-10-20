@@ -1,0 +1,20 @@
+{
+  "name": "frc-mentor",
+  "description": "FRC programming mentor for student robot code: reviews, style feedback, feature ideas, and design help without writing code for students.",
+  "owner": {
+    "name": "RoboLancers programming mentors",
+    "url": "https://github.com/robolancers"
+  },
+  "plugins": [
+    {
+      "name": "frc-mentor",
+      "source": "./plugins/frc-mentor",
+      "description": "Mentor mode for Java/WPILib robot code. Turns the session into a mentor that reviews, explains, and links to reading, but never writes code students can paste in."
+    },
+    {
+      "name": "frc-mentor-tools",
+      "source": "./plugins/frc-mentor-tools",
+      "description": "For mentors only: tools for running the FRC Mentor plugin, starting with a weekly teaching digest."
+    }
+  ]
+}
