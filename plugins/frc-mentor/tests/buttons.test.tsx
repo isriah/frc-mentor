@@ -64,7 +64,7 @@ describe('mentor buttons', () => {
     await band.unmount()
   })
 
-  test('the VS Code pane shows the buttons, info icons, and the help toggle', async $ => {
+  test('the VS Code pane shows the buttons and the help toggle', async $ => {
     const pane = await $.ui.mount({
       plugin: PLUGIN,
       surface: 'vscode',
@@ -74,7 +74,7 @@ describe('mentor buttons', () => {
     })
     const labels = (await pane.findAll({ type: 'Button' })).map(b => b.props.label)
     expect(labels).toEqual(['Review', 'Tour', 'Style', 'Ideas', 'Plan', 'Report', '?'])
-    expect(await pane.findAll({ type: 'Svg' })).toHaveLength(6)
+    expect(await pane.findAll({ type: 'Svg' })).toHaveLength(0)
     expect(await pane.findAll({ type: 'Markdown' })).toHaveLength(0)
     await pane.unmount()
   })

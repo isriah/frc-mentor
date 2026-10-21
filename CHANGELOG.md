@@ -2,6 +2,10 @@
 
 Bump `version` in `plugins/frc-mentor/.claude-plugin/plugin.json` with every change you want users to receive. Users stay on their installed version until it changes.
 
+## 0.6.2 (2026-10-21)
+
+- **VS Code:** the pilot test showed the info icons draw in VS Code but never show a tooltip, so they're removed there again. VS Code keeps the "What do these do?" toggle; the desktop app keeps the icons.
+
 ## 0.6.1 (2026-10-21, pilot test)
 
 - **VS Code tooltip test:** the info icons are back in VS Code, beside the help toggle, to check whether their tooltips work there (they did once in the pilot, then didn't).
