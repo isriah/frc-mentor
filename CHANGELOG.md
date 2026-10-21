@@ -2,6 +2,10 @@
 
 Bump `version` in `plugins/frc-mentor/.claude-plugin/plugin.json` with every change you want users to receive. Users stay on their installed version until it changes.
 
+## 0.5.1 (2026-10-21)
+
+- **VS Code buttons:** VS Code turned out to draw the band above the prompt too (Claude Code's docs say it doesn't), but the info-icon tooltips didn't respond there. In VS Code the band now stays empty, so the buttons show only in the "Ask the mentor" pane, where the tooltips worked in the pilot.
+
 ## 0.5.0 (2026-10-21)
 
 - **AI sandbox:** the mentor can now make teaching materials (diagrams, interactive demo pages, written explainers) when someone asks, after confirming what it will make. They go only in `ai-sandbox/` at the project root, only as `.html`, `.svg`, `.md`, `.txt`, or `.csv`, and the folder ignores itself in git (`ai-sandbox/.gitignore` containing `*`). The edit guard enforces the folder and the file types; robot code stays blocked everywhere, including inside the sandbox. 3 new guard tests.

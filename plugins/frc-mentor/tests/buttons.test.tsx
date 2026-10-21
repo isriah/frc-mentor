@@ -78,6 +78,16 @@ describe('mentor buttons', () => {
     await pane.unmount()
   })
 
+  test('VS Code leaves the band empty so the buttons live in the pane', async ($, on) => {
+    on('ui.render', ($, e) => {
+      const { Text } = $.ui.resolve(e)
+      return <Text key="engine">engine band</Text>
+    })
+    const band = await $.ui.mount({ plugin: PLUGIN, surface: 'vscode' as never, component: 'AbovePrompt', props: bandProps(140) })
+    expect(await band.findAll({ type: 'Button' })).toHaveLength(0)
+    await band.unmount()
+  })
+
   test('/mentor-buttons opens the pane', async ($, on) => {
     const opened: string[] = []
     on('ui.open', ($, e) => {

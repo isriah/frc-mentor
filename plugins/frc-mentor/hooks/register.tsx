@@ -252,8 +252,9 @@ export const register: Register = on => {
   }).catch(($, e, next) => (next.called ? next(e) : { text: "Couldn't open the mentor's buttons in this app." }))
 
   on('ui.render', { component: 'AbovePrompt' }, async ($, e, next) => {
-    // A survey owns the band while it's up.
-    if (e.props.hasSurvey) {
+    // A survey owns the band while it's up. VS Code draws the band too, but the info
+    // icons' tooltips only work in its pane, so there the buttons stay in the pane.
+    if (e.props.hasSurvey || e.surface === 'vscode') {
       return next(e)
     }
     return drawButtons($, e, e.props.bodyColumns, true)
