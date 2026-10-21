@@ -141,15 +141,6 @@ function infoIconSource(button: MentorButton): string {
   ].join('')
 }
 
-// Where a tooltip link goes if someone clicks it instead of pointing at it.
-const HELP_URL = 'https://github.com/RoboLancers/frc-mentor#finding-what-the-mentor-can-do'
-
-/** A Markdown link whose title (the hover tooltip in a web view) is the button's description. */
-function tooltipLink(button: MentorButton): string {
-  const title = `${button.label}: ${button.description}`.replace(/"/g, "'")
-  return `[ⓘ](${HELP_URL} "${title}")`
-}
-
 async function openButtonsPane($: EngineInterface): Promise<void> {
   await $.ui.open({ id: PANE_ID, title: PANE_TITLE })
 }
@@ -157,16 +148,14 @@ async function openButtonsPane($: EngineInterface): Promise<void> {
 /**
  * The buttons, drawn the same way in the band and the pane. Where the surface draws
  * The desktop app gives each button an info icon (an interactive Svg) with a tooltip.
- * VS Code draws Svg only as a still picture, so there each button gets a Markdown "i"
- * link whose title is the tooltip (being tried in the pilot), plus the help toggle.
- * The terminal has neither, so it gets the help toggle alone.
+ * Elsewhere, the help toggle explains the buttons: VS Code draws Svg only as a still
+ * picture and shows a link's address rather than its title, and the terminal has no Svg.
  */
 async function drawButtons($: EngineInterface, e: RenderInput, bodyColumns: number, showLabel: boolean) {
   const table = $.ui.resolve(e)
   const { Box, Button, Text } = table
   // Every app's table names Svg, but only the desktop app makes it interactive.
   const Svg = e.surface === 'desktop' && 'Svg' in table ? table.Svg : undefined
-  const Markdown = e.surface === 'vscode' && 'Markdown' in table ? table.Markdown : undefined
   const useFullLabels = bodyColumns >= FULL_LABEL_MIN_COLUMNS
 
   const label = showLabel ? [<Text dimColor>Ask the mentor:</Text>] : []
@@ -189,9 +178,6 @@ async function drawButtons($: EngineInterface, e: RenderInput, bodyColumns: numb
               isInteractive
             />,
           ]
-        : []}
-      {Markdown
-        ? [<Markdown key={`tip-${button.key}`} text={tooltipLink(button)} dimColor />]
         : []}
     </Box>
   ))

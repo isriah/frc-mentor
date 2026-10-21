@@ -102,7 +102,7 @@ Students don't need to remember commands. Plain words work, and each skill start
 - **Suggestions in replies.** The mentor ends many replies with a short **Next:** line offering one or two follow-ups that fit the moment. Asked "what can you do?" (or greeted with just "hi"), it lists everything it can do, with an example of what to say for each.
 - **Mentor buttons:** `Ask the mentor: [ Review ]ⓘ [ Tour the code ]ⓘ [ Style check ]ⓘ [ Feature ideas ]ⓘ [ Plan something ]ⓘ [ Report bad answer ]ⓘ`
   - Pressing a button puts that skill's command at the start of the prompt box and keeps anything already typed. The student finishes the sentence and presses Enter.
-  - Pointing at an ⓘ shows a tooltip saying what its button does. The ⓘ is a separate element because Claude Code's buttons can't show tooltips, and the elements that can show tooltips can't be clicked.
+  - In the desktop app, pointing at an ⓘ shows a tooltip saying what its button does. The ⓘ is a separate element because Claude Code's buttons can't show tooltips, and the elements that can show tooltips can't be clicked.
   - Labels shorten on narrow screens.
 
 **Where the buttons appear:** the buttons are a Claude Code plugin add-on, which Claude Code calls a "mod". Each app draws them differently:
@@ -110,7 +110,7 @@ Students don't need to remember commands. Plain words work, and each skill start
 | App | Where the buttons are | What explains them |
 |:-|:-|:-|
 | Desktop app | A row above the prompt box | ⓘ tooltips (confirmed in the pilot) |
-| VS Code | An **Ask the mentor** pane that opens when VS Code connects, above the prompt box in a narrow panel or beside the conversation in a wide one. `/mentor-buttons` reopens it. VS Code doesn't draw the strip above the prompt box. | ⓘ tooltips (confirmed in the pilot) |
+| VS Code | An **Ask the mentor** pane that opens when VS Code connects, above the prompt box in a narrow panel or beside the conversation in a wide one. `/mentor-buttons` reopens it. | A **What do these do?** toggle. No tooltip works in VS Code: it draws the ⓘ icons as still pictures, and shows link addresses instead of link tooltips. |
 | Terminal | A row above the prompt box. `Ctrl+X` then `Tab` focuses it; `1`–`6` press the buttons and `h` toggles help. | A **What do these do?** toggle, because the terminal can't draw the ⓘ icons |
 
 Hover effects on the buttons themselves and after-press popups were tried and dropped: the desktop app didn't draw the hover effects, VS Code ignores them, and the popups got in the way.

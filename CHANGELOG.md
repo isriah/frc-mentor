@@ -2,6 +2,10 @@
 
 Bump `version` in `plugins/frc-mentor/.claude-plugin/plugin.json` with every change you want users to receive. Users stay on their installed version until it changes.
 
+## 0.5.3 (2026-10-21)
+
+- **VS Code:** the link-title tooltip didn't work either (VS Code shows the link's address, not its title), so the info links are gone. VS Code explains the buttons with the "What do these do?" toggle only. A real hover tooltip in VS Code would need a separate VS Code extension.
+
 ## 0.5.2 (2026-10-21)
 
 - **VS Code tooltips, second try:** VS Code draws the Svg info icons only as still pictures, so their tooltips never show there. VS Code now gets an "i" link beside each button whose title is the description (a hover tooltip, if VS Code honors it), plus the "What do these do?" toggle as a sure fallback. The desktop app keeps the Svg icons.
