@@ -162,7 +162,7 @@ Digests are saved under `digests/`, which is git-ignored. Running it weekly on a
 4. Run the evals (below), especially after changing `mentor.md` or a skill.
 5. Commit and push. Auto-update is off by default for team marketplaces, so tell people to turn it on once (in `/plugin`, open **Marketplaces**, select `frc-mentor`, then **Enable auto-update**) or to run `/plugin marketplace update frc-mentor` after a release.
 
-During the pilot with the local `directory` source, none of this applies: the plugin loads straight from this folder, so edits show up in the next session or after `/reload-plugins`.
+This applies during the pilot too. Even with the local `directory` source, Claude Code runs a snapshot of the plugin taken at install, and only takes a new one when the version changes. After bumping the version, update the pilot install from the robot-code folder: `claude plugin marketplace update frc-mentor`, then `claude plugin update frc-mentor@frc-mentor --scope local`, then restart Claude Code.
 
 ## Evals
 
