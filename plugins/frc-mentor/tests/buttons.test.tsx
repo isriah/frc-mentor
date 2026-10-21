@@ -64,7 +64,7 @@ describe('mentor buttons', () => {
     await band.unmount()
   })
 
-  test('the VS Code pane shows the buttons and icons', async $ => {
+  test('the VS Code pane shows the buttons, tooltip links, and help', async $ => {
     const pane = await $.ui.mount({
       plugin: PLUGIN,
       surface: 'vscode',
@@ -73,8 +73,11 @@ describe('mentor buttons', () => {
       props: paneProps(70),
     })
     const labels = (await pane.findAll({ type: 'Button' })).map(b => b.props.label)
-    expect(labels).toEqual(['Review', 'Tour', 'Style', 'Ideas', 'Plan', 'Report'])
-    expect(await pane.findAll({ type: 'Svg' })).toHaveLength(6)
+    expect(labels).toEqual(['Review', 'Tour', 'Style', 'Ideas', 'Plan', 'Report', '?'])
+    expect(await pane.findAll({ type: 'Svg' })).toHaveLength(0)
+    const tips = await pane.findAll({ type: 'Markdown' })
+    expect(tips).toHaveLength(6)
+    expect(String(tips[0]?.props.text)).toContain('"Review: Get feedback on code you wrote')
     await pane.unmount()
   })
 

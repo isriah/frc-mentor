@@ -2,6 +2,10 @@
 
 Bump `version` in `plugins/frc-mentor/.claude-plugin/plugin.json` with every change you want users to receive. Users stay on their installed version until it changes.
 
+## 0.5.2 (2026-10-21)
+
+- **VS Code tooltips, second try:** VS Code draws the Svg info icons only as still pictures, so their tooltips never show there. VS Code now gets an "i" link beside each button whose title is the description (a hover tooltip, if VS Code honors it), plus the "What do these do?" toggle as a sure fallback. The desktop app keeps the Svg icons.
+
 ## 0.5.1 (2026-10-21)
 
 - **VS Code buttons:** VS Code turned out to draw the band above the prompt too (Claude Code's docs say it doesn't), but the info-icon tooltips didn't respond there. In VS Code the band now stays empty, so the buttons show only in the "Ask the mentor" pane, where the tooltips worked in the pilot.
