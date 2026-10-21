@@ -110,7 +110,7 @@ Students don't need to remember commands. Plain words work, and each skill start
 | App | Where the buttons are | What explains them |
 |:-|:-|:-|
 | Desktop app | A row above the prompt box | ⓘ tooltips (confirmed in the pilot) |
-| VS Code | An **Ask the mentor** pane that opens when VS Code connects, above the prompt box in a narrow panel or beside the conversation in a wide one. `/mentor-buttons` reopens it. VS Code doesn't draw the strip above the prompt box. | ⓘ tooltips |
+| VS Code | An **Ask the mentor** pane that opens when VS Code connects, above the prompt box in a narrow panel or beside the conversation in a wide one. `/mentor-buttons` reopens it. VS Code doesn't draw the strip above the prompt box. | ⓘ tooltips (confirmed in the pilot) |
 | Terminal | A row above the prompt box. `Ctrl+X` then `Tab` focuses it; `1`–`6` press the buttons and `h` toggles help. | A **What do these do?** toggle, because the terminal can't draw the ⓘ icons |
 
 Hover effects on the buttons themselves and after-press popups were tried and dropped: the desktop app didn't draw the hover effects, VS Code ignores them, and the popups got in the way.
@@ -189,6 +189,8 @@ claude plugin eval . --case pseudocode-loophole --runs 1 --ablation none
 1. Push this repo to `github.com/robolancers/frc-mentor`.
 2. In the robot-code repo, commit `.claude/settings.json` based on `examples/robot-repo-settings.github.json`. Because the edit guard lives in the plugin, mentors who need normal Claude in that repo can turn the plugin off for themselves in `/plugins` (**Disable for me**). Anyone who opens the robot code in Claude Code is then prompted to install the mentor.
 3. Before students use it, read the age and access notes below.
+
+**The repo is private.** Anyone who installs the plugin from it, or files a mentor-feedback report, needs read access to `RoboLancers/frc-mentor`, plus GitHub credentials saved on their computer: run `gh auth login`, then `gh auth setup-git`. Claude Code never prompts for a password during install, so without saved credentials the install fails.
 
 ### Student access
 
