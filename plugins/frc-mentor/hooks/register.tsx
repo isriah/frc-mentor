@@ -71,19 +71,48 @@ const SHOW_BUTTONS_COMMAND = 'mentor-buttons'
 // Whether the terminal's line-per-button help is open; kept for the session.
 const isHelpOpen = atom({ plugin: 'frc-mentor', key: 'isHelpOpen' } as const, false)
 
-// Mentor mode never changes project files. Turning on student notes gives the mentor
-// file-writing tools, so they're limited to its notes folder under ~/.claude/agent-memory/.
+// Mentor mode never changes robot code. The mentor may write only two places: its notes
+// folder under ~/.claude/agent-memory/ (student notes give it file tools), and the project's
+// ai-sandbox/ folder, for teaching materials such as diagrams, in a few non-code file types.
+// The checks go by spelling: they only have to stop the mentor itself.
 const FILE_WRITING_TOOLS = ['Write', 'Edit', 'MultiEdit', 'NotebookEdit']
 const NOTES_FOLDER_SEGMENT = '/.claude/agent-memory/'
+const SANDBOX_FOLDER = 'ai-sandbox'
+// `.gitignore` is allowed so the sandbox can ignore itself and never reach the team's repo.
+const SANDBOX_FILE = /(\.(html?|svg|md|txt|csv)|^\.gitignore)$/i
 const EDIT_DENIED =
-  "Mentor mode can't change project files. Describe the change so the student can make it, " +
-  'or a mentor can turn the FRC Mentor plugin off for themselves in /plugins.'
+  "Mentor mode can't change robot code or project files. Describe the change so the student can make it. " +
+  `Teaching materials (.html, .svg, .md, .txt, .csv) can go in the ${SANDBOX_FOLDER}/ folder when asked. ` +
+  'A mentor can turn the FRC Mentor plugin off for themselves in /plugins.'
 
-/** True when `path` is inside the mentor's notes folder. Spelling-based: it only has to stop the mentor itself. */
+function normalize(path: string): string {
+  return path.replace(/\\/g, '/')
+}
+
+function hasParentStep(path: string): boolean {
+  return path.split('/').includes('..')
+}
+
+/** True when `path` is inside the mentor's notes folder. */
 function isNotesPath(path: string): boolean {
-  const normalized = path.replace(/\\/g, '/')
-  const hasParentStep = normalized.split('/').includes('..')
-  return !hasParentStep && normalized.toLowerCase().includes(NOTES_FOLDER_SEGMENT)
+  const normalized = normalize(path)
+  return !hasParentStep(normalized) && normalized.toLowerCase().includes(NOTES_FOLDER_SEGMENT)
+}
+
+/** True when `path` is an allowed teaching file inside the project's ai-sandbox/ folder. */
+function isSandboxPath(path: string, projectRoot: string): boolean {
+  const normalized = normalize(path)
+  if (hasParentStep(normalized)) {
+    return false
+  }
+  const root = normalize(projectRoot).replace(/\/+$/, '').toLowerCase()
+  const lower = normalized.toLowerCase()
+  const isInside =
+    lower.startsWith(`${root}/${SANDBOX_FOLDER}/`) ||
+    lower.startsWith(`${SANDBOX_FOLDER}/`) ||
+    lower.startsWith(`./${SANDBOX_FOLDER}/`)
+  const name = normalized.slice(normalized.lastIndexOf('/') + 1)
+  return isInside && SANDBOX_FILE.test(name)
 }
 
 /** Puts the button's command at the start of the prompt box, keeping whatever the student already typed. */
@@ -193,7 +222,11 @@ async function drawButtons($: EngineInterface, e: RenderInput, bodyColumns: numb
 export const register: Register = on => {
   on('tool.call', { tool: FILE_WRITING_TOOLS }, async ($, e, next) => {
     const path = 'file_path' in e ? e.file_path : 'notebook_path' in e ? e.notebook_path : undefined
-    return typeof path === 'string' && isNotesPath(path) ? next(e) : { deny: EDIT_DENIED }
+    if (typeof path !== 'string') {
+      return { deny: EDIT_DENIED }
+    }
+    const isAllowed = isNotesPath(path) || (e.tool !== 'NotebookEdit' && isSandboxPath(path, await $.session.root()))
+    return isAllowed ? next(e) : { deny: EDIT_DENIED }
   }).catch(($, e, next) => (next.called ? next(e) : { deny: EDIT_DENIED }))
 
   on('session.start', async ($, e, next) => {

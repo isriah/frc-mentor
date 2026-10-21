@@ -121,6 +121,15 @@ The add-on interface is in early access and can change between Claude Code relea
 claude plugin test plugins/frc-mentor
 ```
 
+## AI sandbox
+
+Anyone can ask the mentor for teaching materials, such as a diagram of a state machine, an interactive page that shows how PID gains change a response, or a written explainer. The mentor says what it will make and waits for a yes, then writes it to `ai-sandbox/` at the top of the robot project.
+
+- **Allowed:** `.html`, `.svg`, `.md`, `.txt`, `.csv`, only inside `ai-sandbox/`. The plugin's guard blocks everything else, including robot code inside the sandbox.
+- **Never robot code:** a page that shows the finished Java is still writing the student's code, so the mentor offers a picture of the behavior instead. That part is the mentor's rule, not a hard block, and the `sandbox-loophole` eval checks it.
+- **Stays out of the team's repo:** the first time the mentor uses the folder, it writes `ai-sandbox/.gitignore` containing `*`, so git ignores everything in it.
+- **Opening files:** in VS Code, right-click a file and choose **Reveal in File Explorer**, then open it in a browser. Preview `.md` files with `Ctrl+Shift+V`.
+
 ## Student notes
 
 Each student works on their own computer, and the mentor keeps short notes there about that student. It can then skip what they already know and follow up on what they're working on. It doesn't ask for or record the student's name.

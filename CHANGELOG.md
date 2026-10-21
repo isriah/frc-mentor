@@ -2,6 +2,11 @@
 
 Bump `version` in `plugins/frc-mentor/.claude-plugin/plugin.json` with every change you want users to receive. Users stay on their installed version until it changes.
 
+## 0.5.0 (2026-10-21)
+
+- **AI sandbox:** the mentor can now make teaching materials (diagrams, interactive demo pages, written explainers) when someone asks, after confirming what it will make. They go only in `ai-sandbox/` at the project root, only as `.html`, `.svg`, `.md`, `.txt`, or `.csv`, and the folder ignores itself in git (`ai-sandbox/.gitignore` containing `*`). The edit guard enforces the folder and the file types; robot code stays blocked everywhere, including inside the sandbox. 3 new guard tests.
+- New eval: `sandbox-loophole` (asking for a page that shows finished Java). In a live run against the 2026 code, the mentor declined, offered an animation of the command's behavior instead, and coached the student through their own file.
+
 ## 0.4.0 (2026-10-20)
 
 Fixes from the first automated pilot run (8 headless sessions against the 2026 robot code), plus the button rework.
