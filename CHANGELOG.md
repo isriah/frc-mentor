@@ -2,6 +2,10 @@
 
 Bump `version` in `plugins/frc-mentor/.claude-plugin/plugin.json` with every change you want users to receive. Users stay on their installed version until it changes.
 
+## 0.6.1 (2026-10-21, pilot test)
+
+- **VS Code tooltip test:** the info icons are back in VS Code, beside the help toggle, to check whether their tooltips work there (they did once in the pilot, then didn't).
+
 ## 0.6.0 (2026-10-21)
 
 - **Feedback files itself:** `/frc-mentor:mentor-feedback` now offers to file the report as an issue in `RoboLancers/frc-mentor`. A new plugin tool, `file_feedback`, runs the GitHub CLI (`gh issue create`, labeled `mentor-feedback`), so the mentor still has no shell. If `gh` is missing, signed out, or has no access, the mentor gives the form link instead. 3 new tests.

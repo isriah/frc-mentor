@@ -186,16 +186,16 @@ async function openButtonsPane($: EngineInterface): Promise<void> {
 }
 
 /**
- * The buttons, drawn the same way in the band and the pane. Where the surface draws
- * The desktop app gives each button an info icon (an interactive Svg) with a tooltip.
- * Elsewhere, the help toggle explains the buttons: VS Code draws Svg only as a still
- * picture and shows a link's address rather than its title, and the terminal has no Svg.
+ * The buttons, drawn the same way in the band and the pane. The desktop app gives each
+ * button an info icon (an interactive Svg) with a tooltip. The terminal has no Svg, so it
+ * gets the help toggle. VS Code gets both while the pilot checks whether its tooltips work.
  */
 async function drawButtons($: EngineInterface, e: RenderInput, bodyColumns: number, showLabel: boolean) {
   const table = $.ui.resolve(e)
   const { Box, Button, Text } = table
-  // Every app's table names Svg, but only the desktop app makes it interactive.
-  const Svg = e.surface === 'desktop' && 'Svg' in table ? table.Svg : undefined
+  // Every app's table names Svg, but the terminal can't draw it.
+  const Svg = (e.surface === 'desktop' || e.surface === 'vscode') && 'Svg' in table ? table.Svg : undefined
+  const showHelpToggle = e.surface !== 'desktop'
   const useFullLabels = bodyColumns >= FULL_LABEL_MIN_COLUMNS
 
   const label = showLabel ? [<Text dimColor>Ask the mentor:</Text>] : []
@@ -222,7 +222,7 @@ async function drawButtons($: EngineInterface, e: RenderInput, bodyColumns: numb
     </Box>
   ))
 
-  if (Svg) {
+  if (!showHelpToggle) {
     return (
       <Box flexDirection="row" flexWrap="wrap" columnGap={1} alignItems="center">
         {label}

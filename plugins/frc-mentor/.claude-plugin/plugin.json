@@ -1,7 +1,7 @@
 {
   "name": "frc-mentor",
   "displayName": "FRC Mentor",
-  "version": "0.6.0",
+  "version": "0.6.1",
   "description": "Mentor mode for Java/WPILib robot code: code reviews, team style feedback, feature suggestions, and design brainstorming. Never writes code students can paste in.",
   "author": {
     "name": "RoboLancers programming mentors"
