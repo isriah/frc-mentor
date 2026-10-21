@@ -141,7 +141,7 @@ Each student works on their own computer, and the mentor keeps short notes there
 
 ## Mentor feedback
 
-When the mentor gets something wrong, anyone can run `/frc-mentor:mentor-feedback`. It writes a short report with names removed and points to the issue form in this repo (`.github/ISSUE_TEMPLATE/mentor-feedback.yml`). Each report should become an eval case (see [Evals](#evals)).
+When the mentor gets something wrong, anyone can run `/frc-mentor:mentor-feedback`. It writes a short report with names removed and offers to file it as a `mentor-feedback` issue in this repo. Filing needs the GitHub CLI (`gh`) signed in with access to the repo; otherwise the mentor gives the issue form link (`.github/ISSUE_TEMPLATE/mentor-feedback.yml`) to paste into. Each report should become an eval case (see [Evals](#evals)).
 
 - **Before rollout:** the form link points at `github.com/robolancers/frc-mentor`, so it works once this repo is pushed there.
 - **Not `/feedback`:** this skill isn't named `feedback` on purpose. Claude Code already has a built-in `/feedback` command, and it sends product feedback to Anthropic, not to us.

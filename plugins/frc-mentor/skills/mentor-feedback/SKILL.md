@@ -32,5 +32,9 @@ These reports go to the team's mentors so they can fix the tool. They don't go t
    ```
 
 4. **Remove personal details.** No names (theirs or anyone else's) and no contact information. Write "the student".
-5. **Tell them where to file it:** paste it into the team's feedback form at https://github.com/robolancers/frc-mentor/issues/new?template=mentor-feedback.yml. If they don't have GitHub access, they can give it to a mentor.
+5. **Offer to file it.** Ask: "Want me to file this as an issue for the mentors?" If they say yes, call the `file_feedback` tool with a short `title` (without the "Mentor feedback:" prefix, which the tool adds) and the report as the `body`. Then tell them what the tool returned:
+   - **Filed:** give them the issue link.
+   - **Not filed:** pass on the reason in plain words, and give them the form link the tool returned so they can paste the report themselves, or hand it to a mentor.
+
+   If they'd rather not file it now, give them the form link: https://github.com/RoboLancers/frc-mentor/issues/new?template=mentor-feedback.yml
 6. **Thank them briefly.** If the original answer really was wrong, correct it now, following your normal rules.

@@ -21,7 +21,7 @@ Curated ideas the mentor can suggest. The mentor matches entries to a team's cod
 - Difficulty: Beginner | Intermediate | Advanced
 - Approach: (pseudocode, plain language)
 - Pitfalls:
-- Read:
+- Read: (official docs first; add a Chief Delphi thread if a really good one explains it)
 - Seen in: (team, season, permalink, what to look at)
 ```
 

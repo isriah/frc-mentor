@@ -2,6 +2,11 @@
 
 Bump `version` in `plugins/frc-mentor/.claude-plugin/plugin.json` with every change you want users to receive. Users stay on their installed version until it changes.
 
+## 0.6.0 (2026-10-21)
+
+- **Feedback files itself:** `/frc-mentor:mentor-feedback` now offers to file the report as an issue in `RoboLancers/frc-mentor`. A new plugin tool, `file_feedback`, runs the GitHub CLI (`gh issue create`, labeled `mentor-feedback`), so the mentor still has no shell. If `gh` is missing, signed out, or has no access, the mentor gives the form link instead. 3 new tests.
+- **Cite sources:** when explaining a concept, the mentor links official docs first (WPILib, then vendor docs), and a Chief Delphi thread when a really good one exists, labeled as community discussion. The settings examples now allow fetching chiefdelphi.com pages without a prompt.
+
 ## 0.5.3 (2026-10-21)
 
 - **VS Code:** the link-title tooltip didn't work either (VS Code shows the link's address, not its title), so the info links are gone. VS Code explains the buttons with the "What do these do?" toggle only. A real hover tooltip in VS Code would need a separate VS Code extension.

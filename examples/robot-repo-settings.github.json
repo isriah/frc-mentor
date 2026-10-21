@@ -11,7 +11,9 @@
       "WebFetch(domain:pathplanner.dev)",
       "WebFetch(domain:docs.advantagekit.org)",
       "WebFetch(domain:docs.advantagescope.org)",
-      "WebFetch(domain:github.com)"
+      "WebFetch(domain:github.com)",
+      "WebFetch(domain:www.chiefdelphi.com)",
+      "WebFetch(domain:chiefdelphi.com)"
     ]
   },
   "extraKnownMarketplaces": {

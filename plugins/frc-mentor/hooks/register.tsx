@@ -68,6 +68,46 @@ const PANE_ID = 'frc-mentor-buttons'
 const PANE_TITLE = 'Ask the mentor'
 const SHOW_BUTTONS_COMMAND = 'mentor-buttons'
 
+// The mentor files feedback reports through this one tool, which runs the GitHub CLI itself,
+// so the mentor never needs a shell. The model calls it as mcp__frc-mentor__file_feedback.
+const FEEDBACK_TOOL = 'file_feedback'
+const FEEDBACK_TOOL_CALL = 'mcp__frc-mentor__file_feedback'
+const FEEDBACK_REPO = 'RoboLancers/frc-mentor'
+const FEEDBACK_LABEL = 'mentor-feedback'
+const FEEDBACK_FORM_URL = `https://github.com/${FEEDBACK_REPO}/issues/new?template=mentor-feedback.yml`
+const FEEDBACK_TITLE_PREFIX = 'Mentor feedback: '
+const FEEDBACK_MAX_TITLE = 120
+const FEEDBACK_MAX_BODY = 20000
+const GH_TIMEOUT_MS = 30000
+
+type FeedbackInput = { title?: unknown; body?: unknown }
+
+/** Files a mentor-feedback issue with the GitHub CLI and says what happened, in words the mentor can pass on. */
+async function fileFeedback($: EngineInterface, input: FeedbackInput): Promise<string> {
+  const rawTitle = typeof input.title === 'string' ? input.title.trim() : ''
+  const body = typeof input.body === 'string' ? input.body.trim() : ''
+  if (rawTitle === '' || body === '') {
+    return 'Not filed: the report needs both a title and a body.'
+  }
+  const title = (rawTitle.startsWith(FEEDBACK_TITLE_PREFIX) ? rawTitle : FEEDBACK_TITLE_PREFIX + rawTitle).slice(0, FEEDBACK_MAX_TITLE)
+  const fallback = ` Paste the report into the form instead: ${FEEDBACK_FORM_URL}, or give it to a mentor.`
+
+  try {
+    const { exitCode, stdout, stderr } = await $.process.run(
+      ['gh', 'issue', 'create', '--repo', FEEDBACK_REPO, '--title', title, '--label', FEEDBACK_LABEL, '--body-file', '-'],
+      { stdin: body.slice(0, FEEDBACK_MAX_BODY), timeoutMs: GH_TIMEOUT_MS },
+    )
+    if (exitCode === 0) {
+      const url = stdout.trim().split(/\s+/).find(word => word.startsWith('https://')) ?? stdout.trim()
+      return `Filed: ${url}`
+    }
+    const reason = stderr.trim().split(/\r?\n/)[0] || `gh exited with code ${exitCode}`
+    return `Not filed: ${reason}.${fallback}`
+  } catch {
+    return `Not filed: the GitHub CLI (gh) isn't installed or couldn't start on this computer.${fallback}`
+  }
+}
+
 // Whether the terminal's line-per-button help is open; kept for the session.
 const isHelpOpen = atom({ plugin: 'frc-mentor', key: 'isHelpOpen' } as const, false)
 
@@ -230,7 +270,29 @@ export const register: Register = on => {
     return isAllowed ? next(e) : { deny: EDIT_DENIED }
   }).catch(($, e, next) => (next.called ? next(e) : { deny: EDIT_DENIED }))
 
+  on('tool.call', { tool: FEEDBACK_TOOL_CALL }, async ($, e) => {
+    return { result: await fileFeedback($, e as FeedbackInput) }
+  }).catch(() => ({ result: `Not filed: something went wrong. Paste the report into the form instead: ${FEEDBACK_FORM_URL}` }))
+
   on('session.start', async ($, e, next) => {
+    await $.tool.register({
+      name: FEEDBACK_TOOL,
+      description:
+        "Files a mentor-feedback report as an issue in the team's frc-mentor GitHub repo. " +
+        'Only call this after showing the person the full report and getting a yes. ' +
+        'title: a short summary (the "Mentor feedback: " prefix is added for you). ' +
+        'body: the report in Markdown, with no names or personal details. ' +
+        'Returns "Filed: <url>" or "Not filed: <reason>" with the form link to use instead.',
+      inputSchema: {
+        type: 'object',
+        properties: {
+          title: { type: 'string', description: 'Short summary of what was wrong' },
+          body: { type: 'string', description: 'The full report, in Markdown' },
+        },
+        required: ['title', 'body'],
+      },
+      isDeferred: false,
+    })
     await $.command.register({ name: SHOW_BUTTONS_COMMAND, description: "Show the FRC Mentor's buttons" })
     if ((await $.session.surfaces()).includes('vscode')) {
       await openButtonsPane($)
