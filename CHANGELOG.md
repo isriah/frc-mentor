@@ -2,6 +2,10 @@
 
 Bump `version` in `plugins/frc-mentor/.claude-plugin/plugin.json` with every change you want users to receive. Users stay on their installed version until it changes.
 
+## 0.7.0 (2026-10-21)
+
+- **Browser links for teaching pages:** the mentor can now use the Artifact tool. After it saves an `.html` or `.md` page in `ai-sandbox/`, it offers a link to open the page in the browser, and publishes only if the student says yes. The page is private to the student's claude.ai account until they share it. The local file stays the main copy, so nothing changes where the tool isn't available.
+
 ## 0.6.2 (2026-10-21)
 
 - **VS Code:** the pilot test showed the info icons draw in VS Code but never show a tooltip, so they're removed there again. VS Code keeps the "What do these do?" toggle; the desktop app keeps the icons.
