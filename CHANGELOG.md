@@ -2,6 +2,11 @@
 
 Bump `version` in `plugins/frc-mentor/.claude-plugin/plugin.json` with every change you want users to receive. Users stay on their installed version until it changes.
 
+## 0.7.1 (2026-10-24)
+
+- **Smaller feature catalog:** `ref-feature-catalog` is now a short index (name, difficulty, and signs you need it for each idea, about 1,000 tokens instead of 3,500). The full entries moved, unchanged, into four hidden skills by topic: `ref-features-mechanisms`, `ref-features-driver`, `ref-features-diagnostics`, and `ref-features-vision`. `suggest-features` loads the index, then only the topic skills for the ideas it picks. The digest (frc-mentor-tools 0.1.1) reads the index and the topic files.
+- **Fewer link checks:** the mentor treats links in the reference skills as already checked and no longer fetches them again. When it does use WebFetch, it asks a narrow question so the answer stays short.
+
 ## 0.7.0 (2026-10-21)
 
 - **Browser links for teaching pages:** the mentor can now use the Artifact tool. After it saves an `.html` or `.md` page in `ai-sandbox/`, it offers a link to open the page in the browser, and publishes only if the student says yes. The page is private to the student's claude.ai account until they share it. The local file stays the main copy, so nothing changes where the tool isn't available.

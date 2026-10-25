@@ -23,7 +23,7 @@ This digest is for mentors. It describes **topics, not people**: don't rank or c
 Read these from the frc-mentor repo you're running in. If they aren't there, ask the mentor where the repo is.
 
 - `${CLAUDE_PROJECT_DIR}/plugins/frc-mentor/skills/ref-style-guide/SKILL.md`
-- `${CLAUDE_PROJECT_DIR}/plugins/frc-mentor/skills/ref-feature-catalog/SKILL.md`
+- `${CLAUDE_PROJECT_DIR}/plugins/frc-mentor/skills/ref-feature-catalog/SKILL.md` (the index), plus each `${CLAUDE_PROJECT_DIR}/plugins/frc-mentor/skills/ref-features-*/SKILL.md` it points to
 - `${CLAUDE_PROJECT_DIR}/plugins/frc-mentor/skills/ref-season/SKILL.md`
 - `${CLAUDE_PROJECT_DIR}/plugins/frc-mentor/skills/review/SKILL.md` (the review tiers and the list of common problems)
 

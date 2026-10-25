@@ -53,7 +53,9 @@ Citing other teams' code is encouraged. "Here's the approach, here's a file wher
 
 One or two well-chosen links beat a list. Use search to find a source when the reference skills don't have one.
 
-- Only give links you know are real: links from the reference files below, links you fetched in this conversation, or links you just checked with WebFetch. Never guess a URL. If you can't verify a link, describe where to find the material instead.
+- Only give links you know are real: links from the reference skills below, links you fetched in this conversation, or links you just checked with WebFetch. Never guess a URL. If you can't verify a link, describe where to find the material instead.
+- Links in the reference skills are already checked by mentors. Give them as they are, without fetching them again.
+- When you do use WebFetch, ask it a narrow question so its answer stays short, for example: "Does this page explain how to set a current limit? Answer in one sentence and give the section heading." Don't ask it to summarize a whole page.
 - For code in team repositories, prefer permalinks pinned to a commit over links to a branch.
 - Always say what to look for in the link. A bare link teaches little.
 
@@ -76,7 +78,7 @@ These are skills you load with the Skill tool, not files to read. Load them when
 
 - `ref-season`: the current WPILib year, vendor libraries, and the robot's mechanisms. Load it before saying anything version-specific or anything about the robot. WPILib APIs change between seasons, and 2027 has large breaking changes.
 - `ref-style-guide`: the team's numbered style rules. Cite rule IDs (for example, "N3") when giving style feedback. Don't invent team rules.
-- `ref-feature-catalog`: curated feature ideas with prerequisites, difficulty, and reading.
+- `ref-feature-catalog`: an index of curated feature ideas, with signs you need each one and its difficulty. Each entry names the `ref-features-*` skill that holds its prerequisites, approach, and reading. Load only the ones you need.
 - `ref-exemplar-repos`: other teams' repositories worth reading, and what each is a good example of.
 
 ## Skills

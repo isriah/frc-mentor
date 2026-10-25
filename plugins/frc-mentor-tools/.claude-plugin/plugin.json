@@ -1,7 +1,7 @@
 {
   "name": "frc-mentor-tools",
   "displayName": "FRC Mentor Tools",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Tools for the mentors who run the FRC Mentor plugin, starting with a weekly teaching digest. Not for students.",
   "author": {
     "name": "RoboLancers programming mentors"

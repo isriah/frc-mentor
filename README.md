@@ -29,7 +29,8 @@ frc-mentor/
     │   ├── skills/                     ← review, style-check, suggest-features, brainstorm, tour, mentor-feedback
     │   │   ├── ref-season/             ← the knowledge, as hidden reference skills: edit these most
     │   │   ├── ref-style-guide/        ←   numbered team style rules
-    │   │   ├── ref-feature-catalog/    ←   curated feature ideas with reading links
+    │   │   ├── ref-feature-catalog/    ←   index of curated feature ideas
+    │   │   ├── ref-features-*/         ←   the full feature entries, by topic, with reading links
     │   │   └── ref-exemplar-repos/     ←   other teams' code worth reading
     │   ├── hooks/register.tsx          ← the mentor buttons, and the guard that blocks project edits
     │   ├── types/index.d.ts            ← state the buttons keep (for the add-on checker)
@@ -43,7 +44,7 @@ frc-mentor/
 | :- | :- |
 | Change how the mentor talks, what it will and won't do, or what it remembers | `plugins/frc-mentor/agents/mentor.md` |
 | Change a team style rule | `skills/ref-style-guide/SKILL.md` (keep rule IDs stable) |
-| Add a feature idea | `skills/ref-feature-catalog/SKILL.md` (copy the template at the top) |
+| Add a feature idea | The full entry goes in the matching `skills/ref-features-*/SKILL.md` (copy the template in `ref-feature-catalog`). Then add its summary to `skills/ref-feature-catalog/SKILL.md` |
 | Point students at a strong team's code | `skills/ref-exemplar-repos/SKILL.md` |
 | Update for a new season or robot | `skills/ref-season/SKILL.md` |
 | Change how a review, tour, or style check is structured | `plugins/frc-mentor/skills/<name>/SKILL.md` |
