@@ -54,6 +54,7 @@ The `copilot/` folder at the top holds the Copilot port's plan, findings, hand t
 | Change how a review, tour, or style check is structured | `plugins/frc-mentor/skills/<name>/SKILL.md` |
 | Change the buttons or the edit guard | `plugins/frc-mentor/hooks/register.tsx` (then run its tests) |
 | Change the edit guard for GitHub Copilot | `plugins/frc-mentor/copilot/edit-guard.mjs` (then run `node --test "plugins/frc-mentor/tests/copilot/*.test.mjs"`; see `copilot/TESTING.md`) |
+| Change the test environment | `.devcontainer/` (then **Rebuild Container** and run `bash .devcontainer/check.sh`) |
 | Change the notes tools or feedback filing (both apps) | `plugins/frc-mentor/mcp/server.mjs` (then run the same `node --test` command) |
 | Change the digest | `plugins/frc-mentor-tools/skills/digest/SKILL.md` |
 
@@ -244,6 +245,21 @@ Students can turn the plugin off with `copilot plugin disable frc-mentor`, the s
 - `copilot/scripts/check-install.sh`: both plugins install. No model calls.
 - `copilot/scripts/guard-live.sh`: six live edit-guard scenarios, judged by `git status`. About 6 Copilot requests.
 - `node copilot/evals/run.mjs --case <name> --runs 1`: the same eval cases and graders as `claude plugin eval`. Rubric graders go to a Copilot judge (1 vote by default; `--judge-votes 3` matches Claude). `--baseline` runs without the plugin. `--self-check` grades the saved good and bad replies in `copilot/evals/fixtures/` without a model, to show the graders can fail. Reports go to `copilot/evals/results/` (git-ignored).
+
+## Dev container
+
+`.devcontainer/` sets up a Linux container with everything needed to test the plugin: Node 22, Claude Code and GitHub Copilot CLI (pinned to the last-tested versions, 2.1.310 and 1.0.103), the GitHub CLI, jq, git, and the packages Claude Code's eval sandbox needs. VS Code gets the Claude Code and Copilot Chat extensions.
+
+1. Install Docker Desktop and VS Code's **Dev Containers** extension. Open this repo and choose **Reopen in Container** (or use GitHub Codespaces).
+2. Sign in once: run `claude`, run `copilot` and type `/login`, and run `gh auth login`. Sign-ins are kept in Docker volumes, so they survive rebuilds.
+3. Run the free checks (no model calls): `bash .devcontainer/check.sh`. It runs the unit tests, the grader self-check, `claude plugin validate`, `claude plugin test`, and `copilot/scripts/check-install.sh`.
+4. Run the live checks when you need them, since they use model requests: `copilot/scripts/guard-live.sh`, `node copilot/evals/run.mjs`, and `claude plugin eval` (flags in [Evals](#evals)).
+
+**Copilot sign-in for the live scripts:** they use a fresh Copilot profile each time. If they say Copilot isn't signed in, run `export COPILOT_GITHUB_TOKEN=<token>` first, using a fine-grained GitHub token with the **Copilot Requests** permission.
+
+**Updating the CLIs:** change `CLAUDE_CODE_VERSION` and `COPILOT_VERSION` in `.devcontainer/devcontainer.json`, then **Rebuild Container**. Record the new versions in `copilot/TESTING.md` once the tests pass.
+
+The container is for testing the plugin, not for students. Windows-only checks (WPILib's VS Code, the VS Code hand tests in `copilot/TESTING.md`) still need a Windows machine.
 
 ## Rolling out to the team
 

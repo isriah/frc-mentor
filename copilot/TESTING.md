@@ -13,6 +13,8 @@
 | Both plugins install in Copilot | `copilot/scripts/check-install.sh` | None |
 | Live guard scenarios (6), judged by `git status` | `copilot/scripts/guard-live.sh` (`--only N` runs one) | ~6 Copilot requests |
 
+The dev container (`.devcontainer/`) has everything these need. `bash .devcontainer/check.sh` runs all the free checks in one go. See the README's "Dev container" section.
+
 Both scripts use a throwaway Copilot profile, so they never touch yours. Set `COPILOT=/path/to/copilot` if the CLI isn't on your `PATH`, and `KEEP_WORK=1` to keep `guard-live.sh`'s scratch folder for debugging.
 
 ## Already tested on Linux with Copilot CLI 1.0.103 (2026-10-25)
@@ -91,7 +93,7 @@ Node must be installed for the guard to run. Without it, Copilot blocks **every*
 
 The server and its tools pass their unit tests, and they work in Claude Code (`claude plugin eval` runs on Windows, 2026-10-25). Three things are guesses for Copilot until someone checks:
 
-1. **The server starts.** `.mcp.json` runs `node ${CLAUDE_PLUGIN_ROOT}/mcp/server.mjs`. Check that Copilot fills in `${CLAUDE_PLUGIN_ROOT}`: in `copilot`, run `/mcp` and look for `frc-mentor` as connected. If it isn't, try `${COPILOT_PLUGIN_ROOT}`, or a path relative to the plugin folder.
+1. **The server starts.** `.mcp.json` runs `node ${CLAUDE_PLUGIN_ROOT}/mcp/server.mjs`. Partly checked (Copilot CLI 1.0.103, dev container): `copilot mcp get frc-mentor` lists it as a plugin server and sets `CLAUDE_PLUGIN_ROOT`, `COPILOT_PLUGIN_ROOT`, and `PLUGIN_ROOT` for it. Still to check, signed in: in `copilot`, run `/mcp` and look for `frc-mentor` as connected. If it isn't, try `${COPILOT_PLUGIN_ROOT}`, or a path relative to the plugin folder.
 2. **The guard lets the tools through.** The guard allows tool names ending in `frc-mentor-notes_read` (and the other three), because Copilot names MCP tools `<server>-<tool>`. With the mentor agent, say "what do you remember about me?". Expect a `notes_read` call that isn't **Denied by preToolUse hook**. If it's denied, copy the tool name from the log into `OWN_MCP_TOOL` in `edit-guard.mjs` and its tests.
 3. **The mentor agent gets the tools.** `mentor.md` lists `frc-mentor/*` for Copilot next to the Claude names. If the mentor says it has no notes tools, check how Copilot names MCP tools in an agent's `tools:` list.
 
