@@ -1,0 +1,1 @@
+{"version":1,"hooks":{"preToolUse":[{"type":"command","bash":"node copilot/edit-guard.mjs","powershell":"node copilot/edit-guard.mjs","timeoutSec":10}]}}
