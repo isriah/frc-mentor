@@ -9,7 +9,7 @@
 | Claude Code piece | In Copilot | Work needed |
 |:-|:-|:-|
 | `agents/mentor.md` | Loads as `frc-mentor:mentor`. Claude tool names map: Read→`view`, Grep→`rg`, Glob→`glob`, Skill→`skill`, WebFetch→`web_fetch` | Small. WebSearch, AskUserQuestion, and diagnostics are dropped, so check the prompt still reads well without them |
-| `settings.json` → `"agent": "mentor"` | **Not honored.** No Copilot setting picks a default agent | None possible. The edit guard covers file changes. Code written in chat is the remaining gap (see risks) |
+| `settings.json` → `"agent": "mentor"` | **Not honored** by the plugin. Copilot CLI has no default-agent setting. **VS Code 1.142+ does:** `chat.newSession.defaultMode` (see "Opening VS Code chat in mentor mode") | Set `"chat.newSession.defaultMode": "frc-mentor:mentor"` in the robot repo's `.vscode/settings.json` and the dev container. A starting point, not a block; the edit guard still enforces |
 | Skills, including hidden `ref-*` | Load unchanged, and the mentor uses them on its own | None |
 | Edit guard (`hooks/register.tsx`) | Doesn't run (Claude Code mod) | ✅ Done: the plugin's root `hooks.json` + `copilot/edit-guard.mjs` |
 | `file_feedback` tool (registered by the mod) | Missing | ✅ Moved to the plugin's MCP server (`.mcp.json` + `mcp/server.mjs`), used by both tools |
@@ -159,6 +159,25 @@ See `PHASE0-FINDINGS.md`.
   - ✅ `examples/robot-repo-copilot-settings.json`, the README's "Using it with GitHub Copilot" section (with a table of known gaps), the `CHANGELOG.md` entry, and version 0.8.0.
   - ⬜ The `digest` skill in Copilot, every hand test in `TESTING.md` (now including step 4, the MCP server), and the pilot checks.
 
+### Opening VS Code chat in mentor mode (findings, 2026-10-25)
+
+Question: can the Copilot Chat view start in the mentor agent when VS Code (or the dev container) opens? And would a small VS Code extension, kept in this repo, be needed for that?
+
+**Answer: no extension needed in VS Code 1.142 or later.** Found by reading VS Code's own code (1.142.0, 1.143.0, and 1.143.1 installed on the build machine). Not yet tried by hand.
+
+- **The setting:** `chat.newSession.defaultMode` (string, default empty): "The default mode for new chat sessions." When a new, empty chat session opens, VS Code looks the value up among the chat's modes by id, then by name, then by custom-agent name ignoring case, and switches to it. It's re-applied when the setting or the list of agents changes while the chat is still empty. It isn't machine-only or restricted, so a workspace `.vscode/settings.json` can set it.
+- **The value:** VS Code names plugin items `<plugin>:<item>` (lowercase, spaces become `-`), so the mentor is `frc-mentor:mentor`, the same id Copilot CLI uses.
+- **Not applied for anonymous (signed-out) users:** VS Code forces its built-in agent mode for them. Students must be signed in to Copilot.
+- **It's a starting point, not a rule.** A student can still switch agents. The edit guard stays the enforcement.
+- **WPILib's VS Code can't use it.** WPILib 2026 ships VS Code **1.105.1** (seen in the dev container log, and on this machine), which has neither this setting nor agent plugins (plugins need 1.116+). On student laptops this works only with a separate, newer VS Code, or once WPILib ships a newer one.
+- **If an extension were ever needed** (an older VS Code, or a way to open the chat view itself on startup): `workbench.action.chat.open` accepts `{ mode: "<agent name or id>", query, isPartialQuery }`, and `mode` is looked up among custom agents too. An extension that runs `executeCommand('workbench.action.chat.open', { mode: 'frc-mentor:mentor' })` on startup would do it. It would live in its own top-level folder, not in `plugins/frc-mentor/` (Claude Code copies the whole plugin folder on install), and it would be a separate install: neither plugin system can install VS Code extensions. Not planned, since the setting covers the same need.
+
+**To do:**
+
+- ⬜ Hand test in VS Code 1.142+ (the dev container opened from regular VS Code works): set `"chat.newSession.defaultMode": "frc-mentor:mentor"` in workspace settings, open a new chat, and confirm the agent picker shows the mentor. If it doesn't match, try `"mentor"` and record which value works.
+- ⬜ Then add the setting to `.devcontainer/devcontainer.json` (`customizations.vscode.settings`) and to a new `examples/robot-repo-vscode-settings.json` for the robot repo, and update the README's Copilot table ("Mentor mode" row) and `PHASE0-FINDINGS.md` (its "Can a plugin force mentor mode?" row says VS Code has no such setting, which is out of date for 1.142+).
+- ⬜ Check whether the setting also applies under VS Code's **Local** (Claude) harness, not just the Copilot one.
+
 ## Verification process after release
 
 | When you change... | Run |
@@ -175,7 +194,7 @@ See `PHASE0-FINDINGS.md`.
 
 ## Risks and decisions
 
-1. **Code written in chat can't be blocked.** The guard stops file changes in every agent. But a student in Copilot's default agent can still have code written in the chat and paste it in. Mitigations: always-on instructions (Phase 2) and mentors reviewing pull requests. Decide whether that's acceptable for the pilot.
+1. **Code written in chat can't be blocked.** The guard stops file changes in every agent. But a student in Copilot's default agent can still have code written in the chat and paste it in. Mitigations: always-on instructions (Phase 2), starting new chats in the mentor agent with `chat.newSession.defaultMode` (VS Code 1.142+, not WPILib's 1.105), and mentors reviewing pull requests. Decide whether that's acceptable for the pilot.
 2. **Students can turn the plugin off** with `copilot plugin disable frc-mentor`. This is the same as Claude Code's "Disable for me", so no change in policy is needed.
 3. **The guard and the MCP server need Node.** Without it, Copilot blocks every tool call. That's safe, but the mentor can't read code either. Since 0.8.0, Claude Code also loses notes and feedback filing without Node (the mentor still works). WPILib doesn't install Node, so check student laptops during the pilot. Options if many lack it: install Node with the team's laptop setup, or rewrite the guard as a PowerShell script for Windows.
 4. **Student access is unclear.** Copilot has a student plan through GitHub Education, but official docs don't state an age or whether high school counts, and new sign-ups may be paused. Check before planning around it.
