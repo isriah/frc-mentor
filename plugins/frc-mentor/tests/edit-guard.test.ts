@@ -26,11 +26,22 @@ describe('edit guard', () => {
     expect(JSON.stringify(edit)).toContain("Mentor mode can't change robot code")
   })
 
-  test('lets the mentor write its notes', async ($, on) => {
+  test('blocks file writes to the old notes folder (notes go through the MCP notes tools now)', async ($, on) => {
     const runs = setUp(on)
 
-    await $.tool.call({ tool: 'Write', file_path: `${NOTES}\\MEMORY.md`, content: '- [Hood review](hood.md)' })
+    const write = await $.tool.call({ tool: 'Write', file_path: `${NOTES}\\MEMORY.md`, content: '- [Hood review](hood.md)' })
     await $.tool.call({ tool: 'Edit', file_path: `${NOTES}/hood.md`.replace(/\\/g, '/'), old_string: 'a', new_string: 'b' })
+    await $.tool.call({ tool: 'Write', file_path: 'C:\\Users\\student\\.frc-mentor\\notes\\pid.md', content: 'x' })
+
+    expect(runs.count).toBe(0)
+    expect(JSON.stringify(write)).toContain("Mentor mode can't change robot code")
+  })
+
+  test('leaves the MCP notes and feedback tools alone', async ($, on) => {
+    const runs = setUp(on)
+
+    await $.tool.call({ tool: 'mcp__plugin_frc-mentor_frc-mentor__notes_write', topic: 'pid', content: 'x', summary: 's' })
+    await $.tool.call({ tool: 'mcp__plugin_frc-mentor_frc-mentor__file_feedback', title: 't', body: 'b' })
 
     expect(runs.count).toBe(2)
   })

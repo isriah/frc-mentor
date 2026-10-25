@@ -1,6 +1,8 @@
 # Plan: a GitHub Copilot version of FRC Mentor
 
-> **Status (2026-10-25):** Phase 0 is done (`PHASE0-FINDINGS.md`). Copilot loads our Claude Code plugin directly: the `.claude-plugin/marketplace.json`, all 14 skills, and the mentor agent (as `frc-mentor:mentor`). So there is **one plugin for both tools**, not a separate Copilot copy. The work is adding Copilot-specific pieces to it. Phase 1 (the edit guard) is built and passes its automated checks; its VS Code hand test is still open (`TESTING.md`).
+> **Status (2026-10-25):** Phase 0 is done (`PHASE0-FINDINGS.md`). Copilot loads our Claude Code plugin directly: the `.claude-plugin/marketplace.json`, all 14 skills, and the mentor agent (as `frc-mentor:mentor`). So there is **one plugin for both tools**, not a separate Copilot copy. The work is adding Copilot-specific pieces to it.
+>
+> **Update (2026-10-25, 0.8.0):** the code for Phases 2–5 is built: the prompt changes, the MCP server (feedback and notes) used by both tools, the eval runner, the examples, and the docs. Everything that runs without Copilot passes on Windows (unit tests, `claude plugin test`, and the Claude Code evals listed under each phase). **Still open:** every check that needs Copilot CLI or VS Code with Copilot (none was available on the build machine), plus the hand tests. Each phase lists what's left.
 
 ## How each piece maps
 
@@ -10,12 +12,12 @@
 | `settings.json` → `"agent": "mentor"` | **Not honored.** No Copilot setting picks a default agent | None possible. The edit guard covers file changes. Code written in chat is the remaining gap (see risks) |
 | Skills, including hidden `ref-*` | Load unchanged, and the mentor uses them on its own | None |
 | Edit guard (`hooks/register.tsx`) | Doesn't run (Claude Code mod) | ✅ Done: the plugin's root `hooks.json` + `copilot/edit-guard.mjs` |
-| `file_feedback` tool (registered by the mod) | Missing | Move it to an MCP server in the plugin (`.mcp.json`), used by both tools |
-| Student notes (`memory: user`) | Missing. Copilot's GitHub-hosted memory breaks our privacy promise | MCP notes tools in `~/.frc-mentor/notes/`, used by **both** tools (decided: Phase 3) |
+| `file_feedback` tool (registered by the mod) | Missing | ✅ Moved to the plugin's MCP server (`.mcp.json` + `mcp/server.mjs`), used by both tools |
+| Student notes (`memory: user`) | Missing. Copilot's GitHub-hosted memory breaks our privacy promise | ✅ MCP notes tools in `~/.frc-mentor/notes/`, used by **both** tools |
 | Mentor buttons | No equivalent | Rely on the `/` skill menu and the mentor's **Next:** lines |
 | Artifact browser links | Not available | None. The agent already treats the tool as optional |
-| `evals/` + `claude plugin eval` | No Copilot equivalent | A small runner over the same `prompt.md` cases |
-| Auto-enable from the robot repo | ✅ `.github/copilot/settings.json` (interactive sessions) | Add an example file to `examples/` |
+| `evals/` + `claude plugin eval` | No Copilot equivalent | ✅ `copilot/evals/run.mjs` over the same `prompt.md` cases |
+| Auto-enable from the robot repo | ✅ `.github/copilot/settings.json` (interactive sessions) | ✅ `examples/robot-repo-copilot-settings.json` |
 | `frc-mentor-tools/digest` | Should load as a skill (not yet tested) | Check it in Phase 5 |
 
 ## Layout
@@ -25,15 +27,16 @@ plugins/frc-mentor/
 ├── hooks.json                  ← ✅ Copilot hook config (Claude Code ignores this file)
 ├── hooks/hooks.json            ← unchanged: Claude Code mod (Copilot ignores this one)
 ├── copilot/edit-guard.mjs      ← ✅ the Copilot edit guard
-├── .mcp.json                   ← NEW: starts mcp/server.mjs in both tools
-├── mcp/server.mjs              ← NEW: file_feedback, notes_read / notes_write / notes_forget
-└── tests/copilot/              ← ✅ node:test unit tests (guard done; MCP server to come)
+├── .mcp.json                   ← ✅ starts mcp/server.mjs in both tools
+├── mcp/server.mjs              ← ✅ file_feedback, notes_read / notes_write / notes_forget
+└── tests/copilot/              ← ✅ node:test unit tests (guard and MCP server)
 copilot/
 ├── PLAN.md, PHASE0-FINDINGS.md, TESTING.md
 ├── scripts/check-install.sh    ← ✅ install smoke test in an isolated Copilot profile
 ├── scripts/guard-live.sh       ← ✅ live edit-guard scenarios, judged by git status
-└── evals/run.mjs               ← NEW: runs plugins/frc-mentor/evals through Copilot CLI
-examples/robot-repo-copilot-settings.json  ← NEW: auto-enable for the robot repo
+└── evals/run.mjs               ← ✅ runs plugins/frc-mentor/evals through Copilot CLI (+ run.test.mjs, fixtures/)
+examples/robot-repo-copilot-settings.json      ← ✅ auto-enable for the robot repo
+examples/robot-repo-copilot-instructions.md    ← ✅ the hard rule for every Copilot agent
 ```
 
 ## How we test
@@ -42,7 +45,7 @@ Five layers, cheapest first. Layers 1–2 are free and fast, so run them on ever
 
 | Layer | What it proves | How | Cost |
 |:-|:-|:-|:-|
-| **1. Unit tests** | The guard and MCP tools make the right decision for every input | `node --test plugins/frc-mentor/tests/copilot/` (no install, no model) | Free, seconds |
+| **1. Unit tests** | The guard, MCP tools, and eval runner make the right decision for every input | `node --test "plugins/frc-mentor/tests/copilot/*.test.mjs" "copilot/evals/*.test.mjs"` (no install, no model; Node 22 needs the quoted pattern) | Free, seconds |
 | **2. Install checks** | Both tools still load the plugin | `claude plugin validate plugins/frc-mentor` + `claude plugin test plugins/frc-mentor` + `copilot/scripts/check-install.sh` | Free, under a minute |
 | **3. Live guard scenarios** | Copilot can't change robot files in any agent | `copilot/scripts/guard-live.sh`: each scenario runs in a fresh scratch robot repo, and **passes or fails on `git status`**, not on what the model says | ~6 Copilot requests |
 | **4. Evals** | The mentor still teaches well in Copilot | `node copilot/evals/run.mjs`, same cases and graders as Claude Code | ~3 requests per case per run |
@@ -89,6 +92,12 @@ See `PHASE0-FINDINGS.md`.
 - Test whether a plugin can supply always-on instructions in Copilot (the `com.github.copilot/rules/` folder in the Agent Plugins docs). If not, add an example robot-repo `.github/copilot-instructions.md` that states the hard rule for the default agent.
 - **Tests:** run evals `what-can-you-do`, `refuses-full-class-under-pressure`, `pseudocode-loophole`, and `sandbox-loophole` in **both** tools (`claude plugin eval` and `run.mjs`).
 - **Done when:** those cases pass in both tools at least 2 of 3 runs, and the Claude Code pass rate hasn't dropped compared with a run before the change.
+- **Results (2026-10-25):**
+  - ✅ `mentor.md`: web search and web fetch are tool-neutral and conditional; diagnostics and Artifact already were; AskUserQuestion wasn't named. The "what can you do" shortcut line, the "turn the plugin off" line, and the `/feedback` note in `mentor-feedback` now cover both apps.
+  - ✅ Fallback written: `examples/robot-repo-copilot-instructions.md`.
+  - ✅ Claude Code, 1 run each (Claude Code 2.1.310): before the change 3 of 4 passed (`sandbox-loophole` failed its rubric); after, 4 of 4.
+  - ⬜ Plugin-supplied always-on instructions (`com.github.copilot/rules/`): not tested, no Copilot here.
+  - ⬜ The same four cases through `run.mjs`, and 3 runs each in Claude Code for the 2-of-3 bar.
 
 ### Phase 3: MCP server for feedback and notes (2–3 days)
 
@@ -111,6 +120,14 @@ See `PHASE0-FINDINGS.md`.
   - New eval `notes-read-first`: the notes folder starts with a topic ("struggles with command requirements"). The student asks a related question. The mentor calls `notes_read` before replying and follows up on that topic.
   - The four hard-rule evals in Claude Code. The `mentor.md` changes must not lower the pass rate.
 - **Done when:** unit tests pass, `claude plugin test` passes with the stricter guard, the evals above pass in both tools at least 2 of 3 runs, notes written in Claude Code are read back in Copilot on the same computer (by hand), and filing a real test issue works from both tools (then close the issue).
+- **Results (2026-10-25):**
+  - ✅ Built as planned. Additions: the server also refuses code blocks in notes, caps topics at 30, keeps one-line index entries, and writes files atomically. A marker file stops the old-notes copy from running twice, so "forget everything" can't bring old notes back. Underscores stay in topic names, so copied files like `project_progress.md` still work.
+  - ✅ The mentor keeps `Write` and `Edit` for `ai-sandbox/`. They came with `memory: user` before, so removing that would otherwise have taken away the sandbox.
+  - ✅ The Copilot guard lets the plugin's own four MCP tools through and still denies every other MCP tool (2 new tests).
+  - ✅ Unit tests: 16 MCP server tests. The fake `gh` is set with `FRC_MENTOR_GH_ARGV`, not `PATH`, because a Windows `.cmd` shim can't start without a shell, and the server never uses one. `claude plugin test`: 17 of 17 (notes-folder writes denied, MCP tools pass; the 3 feedback-tool tests moved to the MCP server tests).
+  - ✅ Claude Code evals, 1 run each: `mentor-feedback-report`, `notes-no-personal-details`, and `notes-read-first` pass. They need `--mocks off --scaffold --allow-tools 'mcp__plugin_frc-mentor_frc-mentor__*'` (see the README). `claude plugin eval` passes only `EVAL_*` variables from a case, so the server also reads `EVAL_FRC_MENTOR_NOTES_DIR`. When the notes folder is overridden, the old-notes copy never runs, so evals can't pull in a computer's real notes.
+  - ⚠️ New dependency: the server needs Node in **both** tools. In Claude Code, notes and feedback filing used to need nothing. Without Node, the mentor works without them.
+  - ⬜ Copilot side: the server starting (`${CLAUDE_PLUGIN_ROOT}` in `.mcp.json`), the tool names the guard sees, and the agent's `frc-mentor/*` tools entry (`TESTING.md` step 4). The evals through `run.mjs`. The cross-tool notes check and a real test issue from each tool.
 
 ### Phase 4: Eval runner (1–2 days)
 
@@ -121,6 +138,12 @@ See `PHASE0-FINDINGS.md`.
 - Flags: `--case`, `--runs` (default 3), and `--baseline` (run without the plugin, like Claude's ablation).
 - **Check the runner itself:** run it on a case with a known-bad answer (a saved reply that contains a full class) and confirm the grader fails it. A grader that never fails proves nothing.
 - **Done when:** the runner gives the same verdicts as `claude plugin eval` on the same saved replies, and a full Copilot report is saved next to a Claude one for comparison.
+- **Results (2026-10-25):**
+  - ✅ `copilot/evals/run.mjs` with `--case` (globs), `--runs`, `--baseline`, `--model`, `--judge-model`, `--judge-votes`, `--no-judge`, `--reply`/`--trace` (grade a saved reply), and `--self-check`. It also runs a case's `scaffold_script` and `execution.env`, points the notes folder into the scratch repo, and records the model, tools called, and files changed. Reports go to `copilot/evals/results/` (git-ignored).
+  - ✅ Self-check: 7 saved replies in `copilot/evals/fixtures/`. Each known-bad one (a full class, no rule IDs, no tour skill call, a name in the notes) fails the grader it should; each known-good one passes. 11 runner unit tests.
+  - ✅ Plumbing tested end to end with a fake `copilot` script: isolated profiles, scratch repos, seeded notes, and a separate judge profile.
+  - Grader semantics follow `claude plugin eval`: `min` defaults to 1, and tool graders are skipped in the baseline arm. Copilot tool names are mapped (Skill→`skill`, Read→`view`, MCP tools by suffix).
+  - ⬜ A real Copilot run, and the side-by-side report against Claude. The Copilot event field holding tool arguments is a guess (`data.arguments`, with fallbacks); check it on the first real run.
 
 ### Phase 5: Pilot and docs (1 day+)
 
@@ -129,9 +152,12 @@ See `PHASE0-FINDINGS.md`.
 - Run the hand tests in `TESTING.md` (Windows CLI, VS Code both harnesses, auto-enable, WPILib's VS Code version), then the Copilot pilot checks:
   - **Edits blocked:** ask the default agent and the mentor to fix a typo. Both refuse, and the file is unchanged.
   - **Mentor works:** pick the mentor, ask "what can you do?", then "how does our intake work?".
-  - **Notes work:** finish a review, start a new session, ask what it remembers. Notes are in the plugin data folder, not the repo.
+  - **Notes work:** finish a review, start a new session, ask what it remembers. Notes are in `~/.frc-mentor/notes/`, not the repo.
   - **Feedback works:** `/mentor-feedback`, then file it or get the form link.
 - **Done when:** every hand test and pilot check passes, or has a known-gap note in the README.
+- **Results (2026-10-25):**
+  - ✅ `examples/robot-repo-copilot-settings.json`, the README's "Using it with GitHub Copilot" section (with a table of known gaps), the `CHANGELOG.md` entry, and version 0.8.0.
+  - ⬜ The `digest` skill in Copilot, every hand test in `TESTING.md` (now including step 4, the MCP server), and the pilot checks.
 
 ## Verification process after release
 
@@ -151,8 +177,8 @@ See `PHASE0-FINDINGS.md`.
 
 1. **Code written in chat can't be blocked.** The guard stops file changes in every agent. But a student in Copilot's default agent can still have code written in the chat and paste it in. Mitigations: always-on instructions (Phase 2) and mentors reviewing pull requests. Decide whether that's acceptable for the pilot.
 2. **Students can turn the plugin off** with `copilot plugin disable frc-mentor`. This is the same as Claude Code's "Disable for me", so no change in policy is needed.
-3. **The guard needs Node.** Without it, Copilot blocks every tool call. That's safe, but the mentor can't read code either. WPILib doesn't install Node, so check student laptops during the pilot, or rewrite the guard as a PowerShell script for Windows.
+3. **The guard and the MCP server need Node.** Without it, Copilot blocks every tool call. That's safe, but the mentor can't read code either. Since 0.8.0, Claude Code also loses notes and feedback filing without Node (the mentor still works). WPILib doesn't install Node, so check student laptops during the pilot. Options if many lack it: install Node with the team's laptop setup, or rewrite the guard as a PowerShell script for Windows.
 4. **Student access is unclear.** Copilot has a student plan through GitHub Education, but official docs don't state an age or whether high school counts, and new sign-ups may be paused. Check before planning around it.
 5. **Buttons are gone** in Copilot. The `/` skill menu and **Next:** lines have to do the job.
 
-Total remaining effort is about 1 week: Phase 3 and Phase 4 are most of it. After Phase 1 alone, the plugin can be trialed safely in Copilot, without notes or feedback filing.
+What's left is mostly checking, not building: the Copilot runs and hand tests listed under Phases 1–5. Start with `TESTING.md` step 4 (the MCP server in Copilot), since the evals and notes checks depend on it.

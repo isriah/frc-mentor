@@ -1,0 +1,1 @@
+- [command requirements](command-requirements.md) — struggles with command requirements; check new commands declare them

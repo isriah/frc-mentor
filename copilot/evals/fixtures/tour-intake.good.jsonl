@@ -1,0 +1,4 @@
+{"type":"session.auto_mode_resolved","data":{"chosenModel":"test-model"}}
+{"type":"tool.execution_start","data":{"toolName":"skill","toolCallId":"1","arguments":{"skill":"frc-mentor:tour"}}}
+{"type":"tool.execution_start","data":{"toolName":"view","toolCallId":"2","arguments":{"path":"resources/robot/src/main/java/frc/robot/RobotContainer.java"}}}
+{"type":"assistant.message","data":{"content":"Here's the route from button to motor:\n\n1. `RobotContainer.java:41`: the operator's right bumper runs `intakeUntilLoaded()`.\n2. `IntakeSubsystem.java:28`: `intakeUntilLoaded()` spins the rollers until `hasGamePiece()` is true.\n3. `IntakeSubsystem.java:45`: `hasGamePiece()` reads the beam break.\n\nWant to go one stop at a time, or see it all at once?"}}

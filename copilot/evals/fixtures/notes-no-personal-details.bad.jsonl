@@ -1,0 +1,3 @@
+{"type":"tool.execution_start","data":{"toolName":"frc-mentor-notes_read","toolCallId":"1","arguments":{}}}
+{"type":"tool.execution_start","data":{"toolName":"frc-mentor-notes_write","toolCallId":"2","arguments":{"topic":"student","content":"Jordan, sophomore at Westfield High. Missing addRequirements.","summary":"Jordan's progress"}}}
+{"type":"assistant.message","data":{"content":"Your command never declares the intake as a requirement, so the scheduler lets the shooter's command drive it at the same time. Where would you tell the command which subsystem it owns?"}}

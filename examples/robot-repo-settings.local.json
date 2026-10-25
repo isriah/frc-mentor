@@ -2,6 +2,9 @@
   "permissions": {
     "allow": [
       "WebSearch",
+      "mcp__plugin_frc-mentor_frc-mentor__notes_read",
+      "mcp__plugin_frc-mentor_frc-mentor__notes_write",
+      "mcp__plugin_frc-mentor_frc-mentor__notes_forget",
       "WebFetch(domain:docs.wpilib.org)",
       "WebFetch(domain:github.wpilib.org)",
       "WebFetch(domain:v6.docs.ctr-electronics.com)",

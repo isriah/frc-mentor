@@ -1,0 +1,32 @@
+{
+  "name": "FRC Mentor plugin tests",
+  "build": {
+    "dockerfile": "Dockerfile",
+    "args": {
+      "CLAUDE_CODE_VERSION": "2.1.310",
+      "COPILOT_VERSION": "1.0.103"
+    }
+  },
+  "features": {
+    "ghcr.io/devcontainers/features/github-cli:1": {}
+  },
+  "remoteUser": "node",
+  // Sign-ins survive rebuilds. The test scripts still use throwaway profiles of their own.
+  "mounts": [
+    "source=frc-mentor-claude,target=/home/node/.claude,type=volume",
+    "source=frc-mentor-copilot,target=/home/node/.copilot,type=volume",
+    "source=frc-mentor-gh,target=/home/node/.config/gh,type=volume"
+  ],
+  "containerEnv": {
+    "COPILOT_AUTO_UPDATE": "false"
+  },
+  "postCreateCommand": "bash .devcontainer/post-create.sh",
+  "customizations": {
+    "vscode": {
+      "extensions": [
+        "anthropic.claude-code",
+        "GitHub.copilot-chat"
+      ]
+    }
+  }
+}

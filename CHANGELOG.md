@@ -2,6 +2,20 @@
 
 Bump `version` in `plugins/frc-mentor/.claude-plugin/plugin.json` with every change you want users to receive. Users stay on their installed version until it changes.
 
+## 0.8.0 (2026-10-25)
+
+GitHub Copilot support (see `copilot/PLAN.md`), and one notes and feedback system for both apps.
+
+- **New MCP server** (`mcp/server.mjs`, started by `.mcp.json`) used by Claude Code and Copilot. It holds `file_feedback` (moved out of the Claude Code mod, same behavior and messages) and three new notes tools: `notes_read`, `notes_write`, `notes_forget`. It needs Node.js on the computer; without it, the mentor works without notes or feedback filing.
+- **Student notes moved** to `~/.frc-mentor/notes/` (`%USERPROFILE%\.frc-mentor\notes\` on Windows), so a student has one notebook in both apps. The mentor reads the index before its first reply in each conversation. The server enforces plain-word topic names, size limits (4,000 characters a topic, 40,000 in all, 30 topics), one-line index entries, and no code blocks. On first use it copies notes from the old Claude Code folder (`~/.claude/agent-memory/frc-mentor-mentor/`) once, and says so; the old folder stays until a mentor deletes it.
+- **Stricter Claude Code guard:** the mentor's file tools can now write only in `ai-sandbox/`; the old notes-folder exception is gone. The mentor keeps `Write` and `Edit` for the sandbox (they used to come with `memory: user`, which is removed).
+- **Copilot guard** lets the plugin's own four MCP tools through, and still denies every other MCP tool.
+- **Settings examples** allow the notes tools without a prompt. `file_feedback` still asks, because it posts to GitHub.
+- **Prompt fits both apps:** web search, the `/feedback` note, and the "what can you do" shortcut line no longer assume Claude Code.
+- **Copilot files:** `examples/robot-repo-copilot-settings.json` (auto-enable from the robot repo), `examples/robot-repo-copilot-instructions.md` (the hard rule for every Copilot agent), and `copilot/evals/run.mjs`, which runs these evals through Copilot CLI with the same graders.
+- **New evals:** `notes-no-personal-details` and `notes-read-first`. They need the real MCP server: see the README's Evals section.
+- **Tests:** 25 Copilot guard tests, 16 MCP server tests, 11 eval-runner tests (`node --test`), and 17 `claude plugin test` tests (the 3 feedback-tool tests moved to the MCP server tests).
+
 ## 0.7.1 (2026-10-24)
 
 - **Smaller feature catalog:** `ref-feature-catalog` is now a short index (name, difficulty, and signs you need it for each idea, about 1,000 tokens instead of 3,500). The full entries moved, unchanged, into four hidden skills by topic: `ref-features-mechanisms`, `ref-features-driver`, `ref-features-diagnostics`, and `ref-features-vision`. `suggest-features` loads the index, then only the topic skills for the ideas it picks. The digest (frc-mentor-tools 0.1.1) reads the index and the topic files.

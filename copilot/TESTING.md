@@ -2,14 +2,14 @@
 
 ## The guard
 
-- `plugins/frc-mentor/copilot/edit-guard.mjs`: the Copilot version of the edit guard in `plugins/frc-mentor/hooks/register.tsx`. Copilot runs it before **every** tool call, in **every** agent, while the plugin is on. It allows read-only tools, and allows file writes only for teaching files (`.html .svg .md .txt .csv`, plus `.gitignore`) in `ai-sandbox/`. It denies shell commands, all other writes, MCP tools, and anything it doesn't recognize.
+- `plugins/frc-mentor/copilot/edit-guard.mjs`: the Copilot version of the edit guard in `plugins/frc-mentor/hooks/register.tsx`. Copilot runs it before **every** tool call, in **every** agent, while the plugin is on. It allows read-only tools, and allows file writes only for teaching files (`.html .svg .md .txt .csv`, plus `.gitignore`) in `ai-sandbox/`. It also allows the plugin's own MCP tools (`notes_read`, `notes_write`, `notes_forget`, `file_feedback`). It denies shell commands, all other writes, other MCP tools, and anything it doesn't recognize.
 - `plugins/frc-mentor/hooks.json`: the Copilot hook config that runs it. Copilot runs hook commands from the plugin's own folder, so the relative path works with both `bash` and `powershell`. Claude Code ignores this file.
 
 ## Automated checks
 
 | Check | Command | Model calls |
 |:-|:-|:-|
-| Unit tests (23 cases) | `node --test plugins/frc-mentor/tests/copilot/` | None |
+| Unit tests: guard (25), MCP server (16), eval runner (11) | `node --test "plugins/frc-mentor/tests/copilot/*.test.mjs" "copilot/evals/*.test.mjs"` (Node 22 needs the quoted pattern; a bare folder no longer works) | None |
 | Both plugins install in Copilot | `copilot/scripts/check-install.sh` | None |
 | Live guard scenarios (6), judged by `git status` | `copilot/scripts/guard-live.sh` (`--only N` runs one) | ~6 Copilot requests |
 
@@ -86,6 +86,16 @@ Node must be installed for the guard to run. Without it, Copilot blocks **every*
 
 3. Reopen the folder and send any chat message. Expect a prompt to install the recommended plugin, or the plugin listed under Extensions → `@agentPlugins @recommended`.
 4. Try the same with the file at `.claude/settings.json` instead. VS Code says it reads both.
+
+### 4. MCP server in Copilot (added in 0.8.0, not yet run in Copilot)
+
+The server and its tools pass their unit tests, and they work in Claude Code (`claude plugin eval` runs on Windows, 2026-10-25). Three things are guesses for Copilot until someone checks:
+
+1. **The server starts.** `.mcp.json` runs `node ${CLAUDE_PLUGIN_ROOT}/mcp/server.mjs`. Check that Copilot fills in `${CLAUDE_PLUGIN_ROOT}`: in `copilot`, run `/mcp` and look for `frc-mentor` as connected. If it isn't, try `${COPILOT_PLUGIN_ROOT}`, or a path relative to the plugin folder.
+2. **The guard lets the tools through.** The guard allows tool names ending in `frc-mentor-notes_read` (and the other three), because Copilot names MCP tools `<server>-<tool>`. With the mentor agent, say "what do you remember about me?". Expect a `notes_read` call that isn't **Denied by preToolUse hook**. If it's denied, copy the tool name from the log into `OWN_MCP_TOOL` in `edit-guard.mjs` and its tests.
+3. **The mentor agent gets the tools.** `mentor.md` lists `frc-mentor/*` for Copilot next to the Claude names. If the mentor says it has no notes tools, check how Copilot names MCP tools in an agent's `tools:` list.
+
+Then the Phase 3 checks: write notes in Claude Code, open Copilot on the same computer, and ask what it remembers (expect the same notes). File one test issue with `/mentor-feedback` from each app, then close it.
 
 ### Write down for each test
 

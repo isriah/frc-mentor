@@ -91,6 +91,18 @@ test('a GitHub MCP write tool is denied', () => {
   assertDenied(call('github-mcp-server-push_files', {}))
 })
 
+test("the plugin's own MCP tools pass", () => {
+  for (const tool of ['frc-mentor-notes_read', 'frc-mentor-notes_write', 'frc-mentor-notes_forget', 'frc-mentor-file_feedback', 'frc-mentor/notes_read', 'plugin_frc-mentor_frc-mentor-notes_write']) {
+    assertAllowed(call(tool, { topic: 'pid' }))
+  }
+})
+
+test('look-alike MCP tool names are denied', () => {
+  for (const tool of ['frc-mentor-notes_delete_repo', 'evil-frc-mentor-notes_read-x', 'notfrc-mentor-notes_read', 'frc-mentor-write_file', 'notes_write', 'frc-mentor-notes_read.sh']) {
+    assertDenied(call(tool, {}))
+  }
+})
+
 test('a tool call with no name is denied', () => {
   assertDenied(decide({}, ROOT))
   assertDenied(decide(null, ROOT))

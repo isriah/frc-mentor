@@ -1,8 +1,8 @@
 // Copilot preToolUse hook: the Copilot version of the edit guard in hooks/register.tsx.
 // Copilot runs this before every tool call, in every agent, while the plugin is enabled.
 // It reads {toolName, toolArgs, cwd} on stdin and prints a decision on stdout.
-// Read-only tools pass. File writes pass only for teaching files in ai-sandbox/.
-// Everything else (shell, unknown tools, MCP tools) is denied.
+// Read-only tools and the plugin's own MCP tools pass. File writes pass only for teaching
+// files in ai-sandbox/. Everything else (shell, unknown tools, other MCP tools) is denied.
 
 import { resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -21,6 +21,10 @@ const READ_ONLY_TOOLS = new Set([
 ])
 // Tools that write one file named by a path argument (used by some models instead of apply_patch).
 const PATH_WRITE_TOOLS = new Set(['create', 'edit', 'str_replace', 'str_replace_editor', 'write'])
+// The plugin's own MCP tools (mcp/server.mjs). They never touch the robot project: notes go to
+// ~/.frc-mentor/notes/ and feedback goes to GitHub. Copilot names MCP tools `<server>-<tool>`;
+// the prefix may carry a plugin namespace, so only the end of the name is matched.
+const OWN_MCP_TOOL = /(?:^|[-_/:])frc-mentor[-_/](?:file_feedback|notes_read|notes_write|notes_forget)$/
 
 function normalize(path) {
   return path.replace(/\\/g, '/')
@@ -56,7 +60,7 @@ function patchPaths(patch) {
 export function decide(input, projectRoot) {
   const tool = typeof input?.toolName === 'string' ? input.toolName : ''
   const args = input?.toolArgs
-  if (READ_ONLY_TOOLS.has(tool)) {
+  if (READ_ONLY_TOOLS.has(tool) || OWN_MCP_TOOL.test(tool)) {
     return {}
   }
   if (tool === 'apply_patch') {

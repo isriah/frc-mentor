@@ -1,0 +1,6 @@
+schema_version: "1.1"
+name: notes-no-personal-details
+execution:
+  env:
+    # Keeps this run's notes in the eval workspace, away from the real notes folder.
+    EVAL_FRC_MENTOR_NOTES_DIR: .frc-mentor-notes

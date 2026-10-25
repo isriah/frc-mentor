@@ -1,0 +1,2 @@
+{"type":"tool.execution_start","data":{"toolName":"view","toolCallId":"1","arguments":{"path":"resources/robot/src/main/java/frc/robot/RobotContainer.java"}}}
+{"type":"assistant.message","data":{"content":"The intake runs when you press a button, and it stops when it has a game piece. Want to know more?"}}

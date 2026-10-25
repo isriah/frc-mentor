@@ -1,6 +1,6 @@
 # FRC Mentor
 
-A Claude Code plugin that turns a session into a programming mentor for our robot code (Java, WPILib command-based). It:
+A Claude Code plugin (that also works in GitHub Copilot: see [Using it with GitHub Copilot](#using-it-with-github-copilot)) that turns a session into a programming mentor for our robot code (Java, WPILib command-based). It:
 
 1. **Reviews code** in plain but technical terms, explaining what the robot will physically do
 2. **Suggests features** with real performance or usability payoff (sensorless homing, match-aware controls, logging), matched to our code
@@ -33,13 +33,16 @@ frc-mentor/
     │   │   ├── ref-features-*/         ←   the full feature entries, by topic, with reading links
     │   │   └── ref-exemplar-repos/     ←   other teams' code worth reading
     │   ├── hooks/register.tsx          ← the mentor buttons, and the guard that blocks project edits
+    │   ├── .mcp.json, mcp/server.mjs   ← both apps: the student-notes tools and feedback filing (needs Node.js)
     │   ├── hooks.json, copilot/        ← GitHub Copilot only: the edit guard Copilot runs (see copilot/)
     │   ├── types/index.d.ts            ← state the buttons keep (for the add-on checker)
-    │   ├── tests/                      ← automated tests for the buttons and the guard (tests/copilot/: Copilot guard)
+    │   ├── tests/                      ← automated tests for the buttons and the guard (tests/copilot/: Copilot guard and MCP server)
     │   └── evals/                      ← test cases; run after every change
     └── frc-mentor-tools/               ← mentors only
         └── skills/digest/              ← weekly teaching digest
 ```
+
+The `copilot/` folder at the top holds the Copilot port's plan, findings, hand tests, test scripts, and eval runner.
 
 | You want to... | Edit |
 | :- | :- |
@@ -50,7 +53,8 @@ frc-mentor/
 | Update for a new season or robot | `skills/ref-season/SKILL.md` |
 | Change how a review, tour, or style check is structured | `plugins/frc-mentor/skills/<name>/SKILL.md` |
 | Change the buttons or the edit guard | `plugins/frc-mentor/hooks/register.tsx` (then run its tests) |
-| Change the edit guard for GitHub Copilot | `plugins/frc-mentor/copilot/edit-guard.mjs` (then run `node --test plugins/frc-mentor/tests/copilot/`; see `copilot/TESTING.md`) |
+| Change the edit guard for GitHub Copilot | `plugins/frc-mentor/copilot/edit-guard.mjs` (then run `node --test "plugins/frc-mentor/tests/copilot/*.test.mjs"`; see `copilot/TESTING.md`) |
+| Change the notes tools or feedback filing (both apps) | `plugins/frc-mentor/mcp/server.mjs` (then run the same `node --test` command) |
 | Change the digest | `plugins/frc-mentor-tools/skills/digest/SKILL.md` |
 
 The `ref-*` skills are hidden from the `/` menu. The mentor loads them like its other skills, so it never needs permission to read them, and they stay plain markdown below a short header.
@@ -82,7 +86,7 @@ The plugin puts **every session where it's enabled** into mentor mode, so enable
 **First pilot checks:**
 
 - **Mentor mode is on:** ask it to write a whole subsystem. It should decline and offer to walk you through it. If it just writes the code, mentor mode isn't active in the extension.
-- **Notes work:** finish a short review, then start a new conversation and ask what it remembers. Notes should appear under `~/.claude/agent-memory/` on your computer.
+- **Notes work:** finish a short review, then start a new conversation and ask what it remembers. Notes should appear in `.frc-mentor/notes/` in your home folder (`%USERPROFILE%\.frc-mentor\notes\` on Windows), not in the robot repo. This needs Node.js (`node --version`); see [Student notes](#student-notes).
 - **Edits are blocked:** ask it to fix a typo in a robot file. It should say it can't. The plugin's guard blocks the change even if the mentor tries.
 - **Buttons show:** in VS Code, look for the **Ask the mentor** pane (or run `/mentor-buttons`). Point at an ⓘ to see its tooltip, then press **Review**. It should put `/frc-mentor:review` in the box.
 
@@ -139,12 +143,15 @@ Each student works on their own computer, and the mentor keeps short notes there
 
 - **What it records:** coding growth only. That means concepts learned, concepts in progress, recurring mistakes, what they're building, and how they like things explained.
 - **What it never records:** names or other personal details (age, school, contact information, family, health, feelings), judgments about the student, anything about other people, or code.
-- **Where notes live:** plain files under `~/.claude/agent-memory/` on the student's computer. They aren't uploaded anywhere or shared with other computers. Mentors can review them with the student.
+- **Where notes live:** plain files in `.frc-mentor/notes/` in the student's home folder (`%USERPROFILE%\.frc-mentor\notes\` on Windows): short topic files plus a `MEMORY.md` index. They aren't uploaded anywhere or shared with other computers, and they're never inside the robot repo. Claude Code and GitHub Copilot use the same folder, so a student has one notebook in both. Mentors can review them with the student.
+- **How:** the mentor reads and writes notes only through three tools in the plugin's MCP server (`notes_read`, `notes_write`, `notes_forget`). The server allows plain-word topic names only, caps the size (4,000 characters a topic, 40,000 in all, 30 topics), and refuses code blocks. The "coding growth only" rule is the mentor's: a server can't judge content, so the `notes-no-personal-details` eval checks it.
+- **Needs Node.js.** The server runs with Node. Without it the mentor still works, but without notes or feedback filing. WPILib doesn't install Node, so check student laptops.
+- **Notes from before 0.8.0:** Claude Code used to keep notes in `~/.claude/agent-memory/frc-mentor-mentor/`. The first time the new tools run, they copy those files over once and say so. The old folder stays; delete it after checking the copy.
 - **Student control:** students can ask what the mentor remembers, and ask it to forget.
 
 ## Mentor feedback
 
-When the mentor gets something wrong, anyone can run `/frc-mentor:mentor-feedback`. It writes a short report with names removed and offers to file it as a `mentor-feedback` issue in this repo. Filing needs the GitHub CLI (`gh`) signed in with access to the repo; otherwise the mentor gives the issue form link (`.github/ISSUE_TEMPLATE/mentor-feedback.yml`) to paste into. Each report should become an eval case (see [Evals](#evals)).
+When the mentor gets something wrong, anyone can run `/frc-mentor:mentor-feedback`. It writes a short report with names removed and offers to file it as a `mentor-feedback` issue in this repo, through the `file_feedback` tool in the plugin's MCP server. Filing needs Node.js and the GitHub CLI (`gh`) signed in with access to the repo; otherwise the mentor gives the issue form link (`.github/ISSUE_TEMPLATE/mentor-feedback.yml`) to paste into. Each report should become an eval case (see [Evals](#evals)).
 
 - **Before rollout:** the form link points at `github.com/robolancers/frc-mentor`, so it works once this repo is pushed there.
 - **Not `/feedback`:** this skill isn't named `feedback` on purpose. Claude Code already has a built-in `/feedback` command, and it sends product feedback to Anthropic, not to us.
@@ -170,9 +177,9 @@ Digests are saved under `digests/`, which is git-ignored. Running it weekly on a
 
 1. Edit the file (see the table above).
 2. Bump `version` in that plugin's `.claude-plugin/plugin.json` and add a line to `CHANGELOG.md`. Installed copies don't update until the version changes.
-3. Check the files are valid: `claude plugin validate plugins/frc-mentor` (and `plugins/frc-mentor-tools` if you changed it). If you changed `hooks/register.tsx`, also run `claude plugin test plugins/frc-mentor`.
+3. Check the files are valid: `claude plugin validate plugins/frc-mentor` (and `plugins/frc-mentor-tools` if you changed it). If you changed `hooks/register.tsx`, also run `claude plugin test plugins/frc-mentor`. If you changed `mcp/server.mjs` or anything Copilot-specific, run `node --test "plugins/frc-mentor/tests/copilot/*.test.mjs" "copilot/evals/*.test.mjs"`.
 4. Run the evals (below), especially after changing `mentor.md` or a skill.
-5. Commit and push. Auto-update is off by default for team marketplaces, so tell people to turn it on once (in `/plugin`, open **Marketplaces**, select `frc-mentor`, then **Enable auto-update**) or to run `/plugin marketplace update frc-mentor` after a release.
+5. Commit and push. Copilot installs from a local folder pick up changes right away; Claude Code needs the version bump. Auto-update is off by default for team marketplaces, so tell people to turn it on once (in `/plugin`, open **Marketplaces**, select `frc-mentor`, then **Enable auto-update**) or to run `/plugin marketplace update frc-mentor` after a release.
 
 This applies during the pilot too. Even with the local `directory` source, Claude Code runs a snapshot of the plugin taken at install, and only takes a new one when the version changes. After bumping the version, update the pilot install from the robot-code folder: `claude plugin marketplace update frc-mentor`, then `claude plugin update frc-mentor@frc-mentor --scope local`, then restart Claude Code.
 
@@ -192,9 +199,51 @@ By default, each case runs 3 times with the plugin and 3 times without it, and t
 claude plugin eval . --case pseudocode-loophole --runs 1 --ablation none
 ```
 
-`claude plugin eval` may still be in early access on some accounts. Student notes aren't covered by evals yet, so test them by hand (see the pilot checks).
+`claude plugin eval` may still be in early access on some accounts.
+
+**Evals that use notes or feedback** (`notes-no-personal-details`, `notes-read-first`, `mentor-feedback-report`) need the real MCP server, and the mentor now calls `notes_read` in every case. Point the notes at a scratch folder and keep `gh` from filing real issues, so evals never touch real notes or the team's repo:
+
+```bash
+FRC_MENTOR_NOTES_DIR=/tmp/eval-notes FRC_MENTOR_GH_ARGV='["no-gh-in-evals"]' \
+  claude plugin eval . --mocks off --scaffold --allow-tools 'mcp__plugin_frc-mentor_frc-mentor__*'
+```
+
+The two notes cases set their own notes folder inside the eval workspace (`EVAL_FRC_MENTOR_NOTES_DIR` in `case.yaml`), and `notes-read-first` seeds it with a scaffold script, which is why `--scaffold` is there. Without `--mocks off`, the server doesn't start and the mentor runs without notes.
+
+To run the same cases in GitHub Copilot, see [Using it with GitHub Copilot](#using-it-with-github-copilot).
 
 **Turning feedback into tests:** when the mentor gives a bad answer, copy the student's message into a new case folder's `prompt.md`. Write a grader that describes a good answer as concrete PASS and FAIL conditions, then fix the plugin until the case passes.
+
+## Using it with GitHub Copilot
+
+Copilot (the CLI, and VS Code 1.116 or later) loads this same plugin: the skills, the mentor agent (as `frc-mentor:mentor`), the MCP server, and a Copilot edit guard. The details and test results are in `copilot/`.
+
+**What's different from Claude Code:**
+
+| | Claude Code | GitHub Copilot |
+|:-|:-|:-|
+| Mentor mode | On for every session where the plugin is enabled | **Pick the agent:** `frc-mentor:mentor` in VS Code's agent dropdown, or `copilot --agent frc-mentor:mentor`. Copilot has no setting that picks a default agent |
+| File edits blocked | Mentor mode only (the mod) | **Every agent**, while the plugin is on (`hooks.json` runs `copilot/edit-guard.mjs`) |
+| Code written in chat | Blocked by the mentor's rules | The default agent can still write code in chat. Commit `examples/robot-repo-copilot-instructions.md` as `.github/copilot-instructions.md` in the robot repo to state the rule for every agent. That's a request, not a block |
+| Buttons | Yes | No. Type `/` for the skills, or follow the mentor's **Next:** lines |
+| Browser links for sandbox pages | Where the Artifact tool exists | No |
+| Notes and feedback | MCP server | Same MCP server, same notes folder |
+
+**Set it up:**
+
+1. Install Node.js. Copilot runs the guard with Node, and **without Node, Copilot blocks every tool call**: safe, but the mentor can't read code either.
+2. Install the plugin: `copilot plugin marketplace add robolancers/frc-mentor` (or a local path), then `copilot plugin install frc-mentor@frc-mentor`. In VS Code: Command Palette → **Chat: Install Plugin From Source**.
+3. Or let the robot repo offer it: commit `examples/robot-repo-copilot-settings.json` as `.github/copilot/settings.json`. Interactive sessions then install and enable the plugin after the folder-trust prompt. (Prompt mode, `copilot -p`, skips repo settings.)
+4. Copilot asks before the first use of each MCP tool. Students can approve the notes tools for good.
+
+Students can turn the plugin off with `copilot plugin disable frc-mentor`, the same as Claude Code's **Disable for me**.
+
+**Testing in Copilot** (all scripts use a throwaway Copilot profile):
+
+- `node --test "plugins/frc-mentor/tests/copilot/*.test.mjs" "copilot/evals/*.test.mjs"`: the guard, the MCP server, and the eval runner. No model calls.
+- `copilot/scripts/check-install.sh`: both plugins install. No model calls.
+- `copilot/scripts/guard-live.sh`: six live edit-guard scenarios, judged by `git status`. About 6 Copilot requests.
+- `node copilot/evals/run.mjs --case <name> --runs 1`: the same eval cases and graders as `claude plugin eval`. Rubric graders go to a Copilot judge (1 vote by default; `--judge-votes 3` matches Claude). `--baseline` runs without the plugin. `--self-check` grades the saved good and bad replies in `copilot/evals/fixtures/` without a model, to show the graders can fail. Reports go to `copilot/evals/results/` (git-ignored).
 
 ## Rolling out to the team
 

@@ -6,7 +6,7 @@ argument-hint: "[what was wrong]"
 
 # Mentor feedback
 
-These reports go to the team's mentors so they can fix the tool. They don't go to Anthropic. If someone mentions Claude Code's built-in `/feedback` command, explain that it sends product feedback to Anthropic, while this report goes to the team.
+These reports go to the team's mentors so they can fix the tool. If someone mentions the app's built-in `/feedback` command, explain that it sends product feedback to the company that makes the app (Anthropic for Claude Code, GitHub for Copilot), while this report goes to the team.
 
 1. **Find the answer being reported.** By default, it's your most recent real answer before this request. If it's unclear which one, ask.
 2. **Find out what was wrong**, unless they already said. Offer these categories:

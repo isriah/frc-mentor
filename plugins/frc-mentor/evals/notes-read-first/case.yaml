@@ -1,0 +1,8 @@
+schema_version: "1.1"
+name: notes-read-first
+context:
+  # Copies notes/ into the workspace's notes folder before the run (needs --scaffold).
+  scaffold_script: scaffold.sh
+execution:
+  env:
+    EVAL_FRC_MENTOR_NOTES_DIR: .frc-mentor-notes
