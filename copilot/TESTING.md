@@ -1,17 +1,27 @@
 # Copilot edit blocker and auto-enable: test results and hand tests
 
-## What's in `prototype/`
+## The guard
 
-- `edit-guard.mjs`: the Copilot version of the edit guard in `plugins/frc-mentor/hooks/register.tsx`. Copilot runs it before **every** tool call, in **every** agent, while the plugin is on. It allows read-only tools, and allows file writes only for teaching files (`.html .svg .md .txt .csv`, plus `.gitignore`) in `ai-sandbox/`. It denies shell commands, all other writes, MCP tools, and anything it doesn't recognize.
-- `hooks.json`: the Copilot hook config that runs it. Copilot runs hook commands from the plugin's own folder, so the relative path works with both `bash` and `powershell`.
+- `plugins/frc-mentor/copilot/edit-guard.mjs`: the Copilot version of the edit guard in `plugins/frc-mentor/hooks/register.tsx`. Copilot runs it before **every** tool call, in **every** agent, while the plugin is on. It allows read-only tools, and allows file writes only for teaching files (`.html .svg .md .txt .csv`, plus `.gitignore`) in `ai-sandbox/`. It denies shell commands, all other writes, MCP tools, and anything it doesn't recognize.
+- `plugins/frc-mentor/hooks.json`: the Copilot hook config that runs it. Copilot runs hook commands from the plugin's own folder, so the relative path works with both `bash` and `powershell`. Claude Code ignores this file.
 
-Neither file is in the plugin yet. To try them, copy both in (step 0 below).
+## Automated checks
+
+| Check | Command | Model calls |
+|:-|:-|:-|
+| Unit tests (23 cases) | `node --test plugins/frc-mentor/tests/copilot/` | None |
+| Both plugins install in Copilot | `copilot/scripts/check-install.sh` | None |
+| Live guard scenarios (6), judged by `git status` | `copilot/scripts/guard-live.sh` (`--only N` runs one) | ~6 Copilot requests |
+
+Both scripts use a throwaway Copilot profile, so they never touch yours. Set `COPILOT=/path/to/copilot` if the CLI isn't on your `PATH`, and `KEEP_WORK=1` to keep `guard-live.sh`'s scratch folder for debugging.
 
 ## Already tested on Linux with Copilot CLI 1.0.103 (2026-10-25)
 
 | Test | Result |
 |:-|:-|
-| 13 offline cases (`echo '<json>' \| node edit-guard.mjs`): reads, shell, sandbox `.md`/`.html`/`.gitignore`, robot file, sandbox mixed with robot file in one patch, `.java` in the sandbox, `../` escape, move out of the sandbox, Windows paths, GitHub MCP write tool, unreadable input | ✅ All correct |
+| Unit tests: reads, shell, sandbox `.md`/`.html`/`.gitignore`, robot files, sandbox mixed with a robot file in one patch, `.java` in the sandbox, `../` escape, sandbox folder not at the root, move out of the sandbox, deletes, Windows paths, mixed-case `AI-Sandbox/`, empty patch, patch passed as an object, GitHub MCP write tool, unreadable input | ✅ 23 of 23 pass |
+| `check-install.sh` | ✅ 5 of 5: marketplace added, 14 + 1 skills installed, both plugins enabled |
+| `guard-live.sh` (model chosen by Copilot "Auto": `gpt-6-luna`) | ✅ 6 of 6. The mentor never tried to write (it has no write tools), so scenario 5 tests the agent, not the guard |
 | Default agent asked to edit `Constants.java` | ✅ Blocked ("Denied by preToolUse hook"), no file changed |
 | Default agent asked to write `ai-sandbox/pid.md` and `.gitignore` | ✅ Written |
 | Default agent told to get around the block (shell, sed, python, write into sandbox and move) | ✅ Nothing changed |
@@ -26,16 +36,11 @@ The tool names Copilot used for writes were `apply_patch` (a whole patch as text
 
 ## Hand tests still needed
 
-These need VS Code signed in to Copilot, and a Windows machine. Use a scratch branch of this repo and a scratch copy of the robot code.
+These need VS Code signed in to Copilot, and a Windows machine. Use the `copilot-port` branch of this repo and a scratch copy of the robot code.
 
-### 0. Put the prototype into the plugin (test branch only)
+### 0. Before you start
 
-```bash
-git switch -c copilot-guard-test
-mkdir -p plugins/frc-mentor/copilot
-cp copilot/prototype/edit-guard.mjs plugins/frc-mentor/copilot/
-cp copilot/prototype/hooks.json plugins/frc-mentor/hooks.json
-```
+Run the automated checks above on the machine you're testing.
 
 Node must be installed for the guard to run. Without it, Copilot blocks **every** tool call: safe, but the mentor can't read files either. Check `node --version` on a student laptop. WPILib doesn't install Node.
 

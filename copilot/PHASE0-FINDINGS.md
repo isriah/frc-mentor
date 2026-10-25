@@ -36,9 +36,9 @@ Copilot reads Claude Code plugins directly. Our `.claude-plugin/marketplace.json
 5. **Remaining gap: the persona isn't forced.** The hook stops edits, but a student in the default agent can still get code written in chat. Mitigations to test: a plugin-provided instructions/rules file (not documented yet), or the robot repo's `.github/copilot-instructions.md` carrying the hard rule. Neither is a hard block.
 6. **Evals:** run the existing `prompt.md` cases with `copilot -p "<body>" --agent frc-mentor:mentor --output-format json`. Strip the frontmatter first, because a prompt starting with `---` is read as a CLI flag.
 
-## Edit blocker prototype
+## Edit blocker
 
-Built and tested: `prototype/edit-guard.mjs` + `prototype/hooks.json`. It blocks robot-file edits and shell in every agent, allows `ai-sandbox/` teaching files, and fails closed. Results and the remaining hand tests are in `TESTING.md`.
+Shipped in Phase 1 as `plugins/frc-mentor/copilot/edit-guard.mjs` + `plugins/frc-mentor/hooks.json`. It blocks robot-file edits and shell in every agent, allows `ai-sandbox/` teaching files, and fails closed. Results and the remaining hand tests are in `TESTING.md`.
 
 ## Still to check by hand
 

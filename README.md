@@ -33,8 +33,9 @@ frc-mentor/
     │   │   ├── ref-features-*/         ←   the full feature entries, by topic, with reading links
     │   │   └── ref-exemplar-repos/     ←   other teams' code worth reading
     │   ├── hooks/register.tsx          ← the mentor buttons, and the guard that blocks project edits
+    │   ├── hooks.json, copilot/        ← GitHub Copilot only: the edit guard Copilot runs (see copilot/)
     │   ├── types/index.d.ts            ← state the buttons keep (for the add-on checker)
-    │   ├── tests/                      ← automated tests for the buttons and the guard
+    │   ├── tests/                      ← automated tests for the buttons and the guard (tests/copilot/: Copilot guard)
     │   └── evals/                      ← test cases; run after every change
     └── frc-mentor-tools/               ← mentors only
         └── skills/digest/              ← weekly teaching digest
@@ -49,6 +50,7 @@ frc-mentor/
 | Update for a new season or robot | `skills/ref-season/SKILL.md` |
 | Change how a review, tour, or style check is structured | `plugins/frc-mentor/skills/<name>/SKILL.md` |
 | Change the buttons or the edit guard | `plugins/frc-mentor/hooks/register.tsx` (then run its tests) |
+| Change the edit guard for GitHub Copilot | `plugins/frc-mentor/copilot/edit-guard.mjs` (then run `node --test plugins/frc-mentor/tests/copilot/`; see `copilot/TESTING.md`) |
 | Change the digest | `plugins/frc-mentor-tools/skills/digest/SKILL.md` |
 
 The `ref-*` skills are hidden from the `/` menu. The mentor loads them like its other skills, so it never needs permission to read them, and they stay plain markdown below a short header.

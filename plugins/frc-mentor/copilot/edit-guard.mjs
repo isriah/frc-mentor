@@ -4,6 +4,9 @@
 // Read-only tools pass. File writes pass only for teaching files in ai-sandbox/.
 // Everything else (shell, unknown tools, MCP tools) is denied.
 
+import { resolve } from 'node:path'
+import { fileURLToPath } from 'node:url'
+
 const SANDBOX_FOLDER = 'ai-sandbox'
 const SANDBOX_FILE = /(\.(html?|svg|md|txt|csv)|^\.gitignore)$/i
 const DENIED =
@@ -90,6 +93,7 @@ async function main() {
   process.stdout.write(JSON.stringify(decision))
 }
 
-if (import.meta.url === `file://${process.argv[1]}` || process.argv[1]?.endsWith('edit-guard.mjs')) {
+// Run only when Copilot starts this file, not when a test imports it.
+if (process.argv[1] && fileURLToPath(import.meta.url) === resolve(process.argv[1])) {
   main()
 }
