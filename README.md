@@ -239,6 +239,8 @@ Copilot (the CLI, and VS Code 1.116 or later) loads this same plugin: the skills
 
 5. Optional: commit `examples/robot-repo-vscode-settings.json` as the robot repo's `.vscode/settings.json` so new VS Code chats open in the mentor agent (VS Code 1.142+, students signed in).
 
+**Codespaces and `chat.pluginLocations`:** in a Codespace where the plugin is registered with the `chat.pluginLocations` setting, VS Code loaded the mentor agent but did not run the plugin's `hooks.json`, so the agent could edit files (found with Copilot Chat in a Codespace, plugin 0.8.4). Install the repository guard there instead: run `copilot/scripts/install-repo-guard.sh <repo>` and commit the files, or call `examples/codespace-post-create.sh` from the repo's dev container so it installs on every new Codespace. Repository hooks in `.github/hooks/` were denied correctly in the same Codespace.
+
 Students can turn the plugin off with `copilot plugin disable frc-mentor`, the same as Claude Code's **Disable for me**. The repository guard from `install-repo-guard.sh` keeps blocking edits when they do; removing it means deleting a committed file.
 
 **Testing in Copilot** (all scripts use a throwaway Copilot profile):

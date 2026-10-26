@@ -104,6 +104,10 @@ The server and its tools pass their unit tests, and they work in Claude Code (`c
 
 Then the Phase 3 checks: write notes in Claude Code, open Copilot on the same computer, and ask what it remembers (expect the same notes). File one test issue with `/mentor-feedback` from each app, then close it.
 
+### 5. Codespace with `chat.pluginLocations` (found 2026-10-26)
+
+With the plugin registered through `chat.pluginLocations` (so the agent shows as plain `mentor`), the mentor agent and `chat.newSession.defaultMode` worked, but the plugin's `hooks.json` guard did not run: "add a print statement to Print.java" edited the file with no message. Running `edit-guard.mjs` by hand denied it, and the plugin was at 0.8.4. After `copilot/scripts/install-repo-guard.sh /workspaces/<repo>` and a window reload, the same prompt was denied. So VS Code reads hooks from `.github/hooks/` there but not from a plugin added this way. Not known: whether **Chat: Install Plugin From Source** loads the plugin's hooks in a Codespace (the Command Palette entries for it weren't available in the Codespace). Until that is checked, use the repository guard in Codespaces (`examples/codespace-post-create.sh`).
+
 ### Write down for each test
 
 Pass/fail, the VS Code or CLI version, the harness, and the exact denial text. Put the results in `PHASE0-FINDINGS.md`.
