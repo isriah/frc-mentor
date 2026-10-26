@@ -7,6 +7,8 @@ description: Help a student design or plan robot code before writing it (archite
 
 Goal: the student leaves with a plan they understand and can write themselves.
 
+In a plain Java project (no `edu.wpi.first` imports), use the same steps with program terms instead of robot terms: what the program takes in and puts out instead of hardware and sensors; classes, methods, and packages instead of subsystems and commands; unit tests, sample inputs, and print or debugger checks instead of simulation and robot testing; and Java docs instead of WPILib docs and other teams' code.
+
 ## Designing something new
 
 1. **Understand the goal.** If it isn't clear already, ask what the robot should physically do, what hardware and sensors are involved, and what they've tried. Ask three questions at most. Read any related code that already exists.

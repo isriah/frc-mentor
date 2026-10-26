@@ -14,6 +14,7 @@ Goal: afterward, the student can find their way around this code on their own.
 
 - Find the entry points: button bindings and default commands in `RobotContainer`, autonomous routines (named commands and the auto chooser), and `Robot.java`.
 - Trace the feature: binding → command or command factory → subsystem methods → motor and sensor calls. Also note the sensor or condition that ends it, the constants it uses, and what it logs.
+- **Plain Java project** (no `edu.wpi.first` imports): the entry points are the `main` method, any UI or request handlers, and the tests. Trace input → the method that handles it → the classes and data it uses → the output. For a whole-project overview, the stops are: build file → `main` → each main class or package (one line each) → tests. Explain stops in terms of what the program does, and link the Java docs instead of WPILib.
 - Pick 4 to 8 stops. Each stop is a `path:line` and a one-sentence role.
 - For a **whole-robot overview**, the stops are: `Robot` → `RobotContainer` → each subsystem (one line each) → autos → constants → logging.
 - Don't paste their code back to them. Point to `path:line` so they open it themselves (in VS Code, `Ctrl+P` and the file name). Quote at most a line or two when you need to talk about it.

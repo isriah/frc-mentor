@@ -2,6 +2,23 @@
 
 Bump `version` in `plugins/frc-mentor/.claude-plugin/plugin.json` with every change you want users to receive. Users stay on their installed version until it changes.
 
+## 0.8.2 (2026-10-25)
+
+Fixes the Copilot edit guard in VS Code. It never ran there, so VS Code's agents could edit files with the plugin on. Copilot CLI was not affected.
+
+- **VS Code now loads the guard.** VS Code treats a plugin with `.claude-plugin/plugin.json` as a Claude plugin and reads its hooks from `hooks/hooks.json` (the Claude Code mod), so it never saw the root `hooks.json`. New `.plugin/plugin.json` (which VS Code checks first and Claude Code ignores) points it at `hooks.json`. Keep its `version` in step with `.claude-plugin/plugin.json`.
+- **`hooks.json` finds the guard from any folder.** VS Code runs hooks from the workspace folder, not the plugin folder, so the old relative path failed, and VS Code treats a failed hook as a warning and lets the call through. The command now uses `PLUGIN_ROOT` (set by VS Code) and falls back to the current folder (Copilot CLI).
+- **The guard speaks VS Code's format.** It reads `tool_name`/`tool_input` as well as `toolName`/`toolArgs`, writes its deny in `hookSpecificOutput` as well as at the top level, and knows VS Code's tool names: reads (`read_file`, `list_dir`, `grep_search`, ...), writes checked against `ai-sandbox/` (`create_file`, `replace_string_in_file`, `insert_edit_into_file`, `multi_replace_string_in_file`, `apply_patch`), and the plugin's MCP tools as VS Code names them (`mcp_frc-mentor_notes_read`). Everything else, including `run_in_terminal`, is denied.
+- **Tests:** 8 new VS Code guard tests (33 in all).
+
+## 0.8.1 (2026-10-25)
+
+Plain Java projects, for trying the mentor outside robot code.
+
+- **The mentor works in any Java project.** When a project has no `edu.wpi.first` imports, it keeps every rule (never writes pasteable code, help ladder, sandbox, notes) but drops the robot framing: no WPILib or robot-only reference skills, Java API docs and the Java Tutorials for links, and crashes, data loss, and security problems flagged first in place of robot safety.
+- **Skills adapted:** `review` has a plain-Java problem list; `tour` starts from `main` and the tests; `brainstorm` and `suggest-features` use program terms and skip the feature catalog; `style-check` skips robot-only rules.
+- **New example:** `examples/java-repo-copilot-instructions.md`, the hard rule for every Copilot agent in a plain Java repo.
+
 ## 0.8.0 (2026-10-25)
 
 GitHub Copilot support (see `copilot/PLAN.md`), and one notes and feedback system for both apps.

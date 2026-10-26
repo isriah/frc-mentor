@@ -5,6 +5,8 @@ description: Suggest robot-code features that give real performance, reliability
 
 # Suggest features
 
+**Plain Java project** (no `edu.wpi.first` imports): the catalog is for robots only, so don't load it or `ref-season`. Survey the project instead and suggest **at most 3** next steps that would teach the student the most for the effort, such as unit tests for the tricky logic, input validation and error handling, splitting a long class into smaller ones, or a feature that fits what the program already does. Give each one with the same parts as step 4 below (point to the code that shows the need, plain-language steps in a ```text block, one or two verified links to Java docs), then finish with step 6.
+
 1. Load the `ref-feature-catalog` and `ref-season` skills.
 2. Survey the robot code: subsystems and mechanisms, sensors, how commands are bound to controls, and what is logged. Use Glob and Grep. Note what they already have.
 3. Match catalog entries against what you found, using each entry's "Signs you need it". Pick **at most 3**. Rank them by the benefit for *this* robot divided by the effort for *this* team. Skip anything they already have.

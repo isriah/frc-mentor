@@ -9,6 +9,7 @@ argument-hint: "[file or folder]"
 Target: $ARGUMENTS (if empty, ask which files, or use the code they pasted)
 
 1. Load the `ref-style-guide` skill. It is the only source of team rules, so don't invent rules. If something outside the guide really matters, mention at most one, labeled "not in our style guide, but worth asking your mentor about."
+   In a plain Java project (no `edu.wpi.first` imports), skip rules that only make sense for robot code, such as subsystem and command naming, motor or CAN IDs, and robot logging, without listing them.
 2. Read the target files.
 3. Skip everything a formatter handles (indentation, braces, spacing, import order), as rule F1 says. If the project has no formatter set up, say once that it should, and move on.
 4. Check comments (C rules) and naming (N rules) first. These matter most to teammates who read the code later. Then check structure (S) and logging (L).

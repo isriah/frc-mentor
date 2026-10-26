@@ -15,6 +15,7 @@ If no target was given, use the selected lines or the open file from VS Code if 
 - If the diagnostics tool is available, check the target files for compile errors and warnings first. Code that doesn't compile is the top finding.
 - Read the target code. For a subsystem, also find and read the commands that use it, its constants, and where it's wired up in `RobotContainer`. Use Glob and Grep to find them.
 - Load the `ref-season` skill so your comments match their WPILib and vendor library versions.
+- **Plain Java project** (no `edu.wpi.first` imports): skip `RobotContainer` and `ref-season`. Instead, find where the target is called from (follow it back to `main` or the tests) and check the Java version in `build.gradle`, `pom.xml`, or the project settings. Use the plain-Java list below instead of the FRC one, and report what happens *when the program runs* instead of on the robot.
 
 ## 2. Find issues and sort them
 
@@ -36,6 +37,22 @@ If no target was given, use the selected lines or the open file from VS Code if 
 - Heavy mechanisms driven by PID straight to a setpoint with no motion profile
 - No handling for a disconnected sensor or CAN device
 
+### Common plain-Java problems worth checking
+
+For a plain Java project, the severity buckets become: **crashes, wrong results, or data loss**; **will cause trouble later**; **polish**.
+
+- `==` on strings or other objects where `.equals()` is meant; `equals` overridden without `hashCode`
+- Possible `NullPointerException`: a value that can be null used without a check, or a method returning null where an empty collection or `Optional` would be clearer
+- Off-by-one errors in loops and index math; loops that may never end
+- Integer division or overflow where a decimal or larger type is needed; `==` on doubles
+- Exceptions swallowed by an empty `catch`, or catching `Exception` when a specific type is meant
+- Files, streams, or scanners not closed (no try-with-resources)
+- Changing a collection while looping over it
+- Mutable `static` state shared across the program; fields that should be `private` or `final`
+- One long method doing several jobs; copy-pasted logic
+- No tests for the tricky logic, or tests that can't fail
+- Passwords, keys, or personal data written into the source
+
 ## 3. Report
 
 Open with one or two specific things they did well.
@@ -43,7 +60,7 @@ Open with one or two specific things they did well.
 Then report **at most 5 findings**, most severe first. If there are more, say so and offer to continue once these are fixed. For each finding:
 
 - **Where:** `path:line`
-- **What happens on the robot:** the concrete, physical behavior
+- **What happens on the robot** (or, in a plain Java project, **what happens when it runs**): the concrete behavior
 - **Why:** the concept, in one to three sentences
 - **What to change:** described in words. Do not rewrite their code. Follow the help ladder in your instructions: one line of API usage at most, plus a link to reading if it helps.
 

@@ -151,3 +151,69 @@ test('run as a script: reads stdin and prints the decision', () => {
 test('run as a script: unreadable input fails closed', () => {
   assertDenied(runGuard('not json'))
 })
+
+// VS Code Copilot Chat sends {tool_name, tool_input} with no cwd, and reads hookSpecificOutput.
+const vscode = (tool_name, tool_input) => decide({ tool_name, tool_input, hook_event_name: 'PreToolUse' }, ROOT)
+
+test('VS Code: a deny is also given in hookSpecificOutput', () => {
+  const decision = vscode('run_in_terminal', { command: 'ls' })
+  assertDenied(decision)
+  assert.equal(decision.hookSpecificOutput.hookEventName, 'PreToolUse')
+  assert.equal(decision.hookSpecificOutput.permissionDecision, 'deny')
+  assert.match(decision.hookSpecificOutput.permissionDecisionReason, /Mentor mode can't change robot code/)
+})
+
+test('VS Code: read-only tools pass', () => {
+  for (const tool of ['read_file', 'list_dir', 'file_search', 'grep_search', 'semantic_search', 'get_errors', 'fetch_webpage', 'skill', 'copilot_readFile']) {
+    assertAllowed(vscode(tool, { filePath: `${ROOT}/src/A.java` }))
+  }
+})
+
+test('VS Code: editing a project file is denied', () => {
+  assertDenied(vscode('replace_string_in_file', { filePath: `${ROOT}/src/Main.java`, oldString: 'a', newString: 'b' }))
+  assertDenied(vscode('create_file', { filePath: `${ROOT}/src/New.java`, content: 'x' }))
+  assertDenied(vscode('insert_edit_into_file', { filePath: `${ROOT}/src/Main.java`, code: 'x' }))
+  assertDenied(vscode('copilot_replaceString', { filePath: `${ROOT}/src/Main.java` }))
+  assertDenied(vscode('edit_notebook_file', { filePath: `${ROOT}/a.ipynb` }))
+  assertDenied(vscode('create_directory', { dirPath: `${ROOT}/src/x` }))
+})
+
+test('VS Code: sandbox teaching files pass', () => {
+  assertAllowed(vscode('create_file', { filePath: `${ROOT}/ai-sandbox/pid.md`, content: 'x' }))
+  assertAllowed(vscode('replace_string_in_file', { filePath: `${ROOT}/ai-sandbox/pid.html` }))
+  assertDenied(vscode('create_file', { filePath: `${ROOT}/ai-sandbox/Intake.java` }))
+})
+
+test('VS Code: multi-file replace passes only when every file is in the sandbox', () => {
+  const sandbox = { filePath: `${ROOT}/ai-sandbox/a.md` }
+  const project = { filePath: `${ROOT}/src/Main.java` }
+  assertAllowed(vscode('multi_replace_string_in_file', { replacements: [sandbox] }))
+  assertDenied(vscode('multi_replace_string_in_file', { replacements: [sandbox, project] }))
+  assertDenied(vscode('multi_replace_string_in_file', { replacements: [] }))
+  assertDenied(vscode('multi_replace_string_in_file', {}))
+})
+
+test('VS Code: apply_patch is checked like the CLI one', () => {
+  assertAllowed(vscode('apply_patch', { input: patch('*** Add File: ai-sandbox/demo.md', '+x'), explanation: 'x' }))
+  assertDenied(vscode('apply_patch', { input: patch('*** Update File: src/Main.java', '@@', '-a', '+b') }))
+})
+
+test("VS Code: the plugin's own MCP tools pass, others are denied", () => {
+  for (const tool of ['mcp_frc-mentor_notes_read', 'mcp_frc-mentor_notes_write', 'mcp_frc-mentor2_notes_forget', 'mcp_frc-mentor_fr_file_feedback']) {
+    assertAllowed(vscode(tool, {}))
+  }
+  for (const tool of ['mcp_github_create_or_update_file', 'mcp_evil_notes_write', 'mcp_frc-mentor_write_file']) {
+    assertDenied(vscode(tool, {}))
+  }
+})
+
+test('run as a script: VS Code input, project root from the working folder', () => {
+  const run = (input) => {
+    const result = spawnSync(process.execPath, [GUARD], { input: JSON.stringify(input), encoding: 'utf8', cwd: process.cwd() })
+    assert.equal(result.status, 0, result.stderr)
+    return JSON.parse(result.stdout)
+  }
+  const inside = `${process.cwd()}/ai-sandbox/a.md`
+  assertAllowed(run({ tool_name: 'create_file', tool_input: { filePath: inside, content: 'x' } }))
+  assertDenied(run({ tool_name: 'create_file', tool_input: { filePath: `${process.cwd()}/src/A.java` } }))
+})
