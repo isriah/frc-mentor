@@ -3,7 +3,12 @@
 ## The guard
 
 - `plugins/frc-mentor/copilot/edit-guard.mjs`: the Copilot version of the edit guard in `plugins/frc-mentor/hooks/register.tsx`. Copilot runs it before **every** tool call, in **every** agent, while the plugin is on. It allows read-only tools, and allows file writes only for teaching files (`.html .svg .md .txt .csv`, plus `.gitignore`) in `ai-sandbox/`. It also allows the plugin's own MCP tools (`notes_read`, `notes_write`, `notes_forget`, `file_feedback`). It denies shell commands, all other writes, other MCP tools, and anything it doesn't recognize.
-- `plugins/frc-mentor/hooks.json`: the Copilot hook config that runs it. Copilot runs hook commands from the plugin's own folder, so the relative path works with both `bash` and `powershell`. Claude Code ignores this file.
+- `plugins/frc-mentor/copilot/edit-guard.ps1`: the same guard in PowerShell (5.1 and 7), which Windows runs, so the guard needs no Node there. `tests/copilot/edit-guard-ps.test.mjs` checks it against the Node guard through the exact `hooks.json` command (skipped without PowerShell).
+- `plugins/frc-mentor/copilot/hard-rule.json`: printed by the `userPromptSubmitted` hook; VS Code adds it to every message in every agent.
+- `copilot/scripts/install-repo-guard.sh`: copies the guard into a robot repo as repository hooks, so it runs even when the plugin is off.
+- `plugins/frc-mentor/hooks.json`: the Copilot hook config that runs it. Copilot CLI runs hook commands from the plugin's own folder; VS Code runs them from the workspace folder and sets `PLUGIN_ROOT`, so the command uses `PLUGIN_ROOT` and falls back to `.`. Claude Code ignores this file.
+- `plugins/frc-mentor/.plugin/plugin.json`: makes VS Code read `hooks.json`. Without it, VS Code sees `.claude-plugin/plugin.json`, treats the plugin as a Claude plugin, and reads only `hooks/hooks.json` (the Claude mod), so the guard never runs (found in VS Code 1.143, 0.8.2). Claude Code ignores this folder. Keep its `version` in step with `.claude-plugin/plugin.json`.
+- **VS Code's hook format differs from the CLI's.** VS Code sends `{tool_name, tool_input}` and reads `hookSpecificOutput.permissionDecision`; it treats any exit code other than 0 or 2 as a warning and **runs the tool anyway**, so in VS Code the guard fails *open* if Node is missing. The guard reads both inputs and writes both outputs.
 
 ## Automated checks
 

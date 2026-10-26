@@ -9,6 +9,7 @@
 //   workspace folder, and reads hookSpecificOutput.permissionDecision.
 // The guard reads either input and writes both outputs; each caller ignores the other's fields.
 
+import { realpathSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
@@ -143,6 +144,20 @@ async function main() {
 }
 
 // Run only when Copilot starts this file, not when a test imports it.
-if (process.argv[1] && fileURLToPath(import.meta.url) === resolve(process.argv[1])) {
+// Node gives import.meta.url with links resolved, but argv[1] as typed, so compare real paths.
+// Otherwise a path through a symlink (PLUGIN_ROOT in a Codespace, an installed-plugin link)
+// would print nothing, and Copilot treats no output as "allow".
+function isMain() {
+  if (!process.argv[1]) {
+    return false
+  }
+  try {
+    return realpathSync(fileURLToPath(import.meta.url)) === realpathSync(resolve(process.argv[1]))
+  } catch {
+    return false
+  }
+}
+
+if (isMain()) {
   main()
 }

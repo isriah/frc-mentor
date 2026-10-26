@@ -2,6 +2,16 @@
 
 Bump `version` in `plugins/frc-mentor/.claude-plugin/plugin.json` with every change you want users to receive. Users stay on their installed version until it changes.
 
+## 0.8.3 (2026-10-25)
+
+Fixes for the first three Copilot risks in `copilot/PLAN.md`.
+
+- **The guard needs no Node on Windows.** New `copilot/edit-guard.ps1` makes the same decisions as `edit-guard.mjs` and runs in Windows PowerShell 5.1. `hooks.json` runs it for the `powershell` entry. On Linux and macOS, the `bash` entry tries Node, then `pwsh`, and otherwise blocks the call. The notes and feedback server still needs Node.
+- **The hard rule reaches every agent in VS Code.** A `userPromptSubmitted` hook prints `copilot/hard-rule.json`, which VS Code adds to every chat message, including in the default agent. It's still an instruction, not a block. New `examples/robot-repo-vscode-settings.json` opens new chats in the mentor agent (VS Code 1.142+).
+- **The guard can live in the robot repo.** `copilot/scripts/install-repo-guard.sh <robot repo>` installs it as repository hooks (`.github/hooks/frc-mentor.json` and `.github/frc-mentor/`), which run even when a student turns the plugin off.
+- **Fixed a test that could delete the guard.** The symlink test linked to the real `copilot/` folder, and its cleanup emptied that folder on Windows. It now links to a temporary copy and removes the link first.
+- **Tests:** 4 PowerShell parity tests (50 inputs through the exact `hooks.json` command; skipped without PowerShell), 65 in all.
+
 ## 0.8.2 (2026-10-25)
 
 Fixes the Copilot edit guard in VS Code. It never ran there, so VS Code's agents could edit files with the plugin on. Copilot CLI was not affected.

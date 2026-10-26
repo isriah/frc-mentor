@@ -224,20 +224,22 @@ Copilot (the CLI, and VS Code 1.116 or later) loads this same plugin: the skills
 | | Claude Code | GitHub Copilot |
 |:-|:-|:-|
 | Mentor mode | On for every session where the plugin is enabled | **Pick the agent:** `frc-mentor:mentor` in VS Code's agent dropdown, or `copilot --agent frc-mentor:mentor`. Copilot has no setting that picks a default agent |
-| File edits blocked | Mentor mode only (the mod) | **Every agent**, while the plugin is on (`hooks.json` runs `copilot/edit-guard.mjs`) |
-| Code written in chat | Blocked by the mentor's rules | The default agent can still write code in chat. Commit `examples/robot-repo-copilot-instructions.md` as `.github/copilot-instructions.md` in the robot repo to state the rule for every agent. That's a request, not a block |
+| File edits blocked | Mentor mode only (the mod) | **Every agent**, while the plugin is on (`hooks.json` runs `copilot/edit-guard.ps1` on Windows, `edit-guard.mjs` elsewhere). To keep it on even when a student disables the plugin, run `copilot/scripts/install-repo-guard.sh <robot repo>` and commit the files it writes |
+| Code written in chat | Blocked by the mentor's rules | In VS Code, the plugin adds the hard rule to every message in every agent. Also commit `examples/robot-repo-copilot-instructions.md` as `.github/copilot-instructions.md` (it covers the CLI too). These are requests, not a block |
 | Buttons | Yes | No. Type `/` for the skills, or follow the mentor's **Next:** lines |
 | Browser links for sandbox pages | Where the Artifact tool exists | No |
 | Notes and feedback | MCP server | Same MCP server, same notes folder |
 
 **Set it up:**
 
-1. Install Node.js. Copilot runs the guard with Node, and **without Node, Copilot blocks every tool call**: safe, but the mentor can't read code either.
+1. Install Node.js for notes and feedback filing. The guard itself needs no Node on Windows (it runs in PowerShell). On Linux and macOS it needs Node or PowerShell 7, and **without either, Copilot blocks every tool call**: safe, but the mentor can't read code either.
 2. Install the plugin: `copilot plugin marketplace add robolancers/frc-mentor` (or a local path), then `copilot plugin install frc-mentor@frc-mentor`. In VS Code: Command Palette → **Chat: Install Plugin From Source**.
 3. Or let the robot repo offer it: commit `examples/robot-repo-copilot-settings.json` as `.github/copilot/settings.json`. Interactive sessions then install and enable the plugin after the folder-trust prompt. (Prompt mode, `copilot -p`, skips repo settings.)
 4. Copilot asks before the first use of each MCP tool. Students can approve the notes tools for good.
 
-Students can turn the plugin off with `copilot plugin disable frc-mentor`, the same as Claude Code's **Disable for me**.
+5. Optional: commit `examples/robot-repo-vscode-settings.json` as the robot repo's `.vscode/settings.json` so new VS Code chats open in the mentor agent (VS Code 1.142+, students signed in).
+
+Students can turn the plugin off with `copilot plugin disable frc-mentor`, the same as Claude Code's **Disable for me**. The repository guard from `install-repo-guard.sh` keeps blocking edits when they do; removing it means deleting a committed file.
 
 **Testing in Copilot** (all scripts use a throwaway Copilot profile):
 

@@ -3,6 +3,9 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'
 import { fileURLToPath } from 'node:url'
+import { copyFileSync, mkdirSync, mkdtempSync, rmdirSync, rmSync, symlinkSync, unlinkSync } from 'node:fs'
+import { join } from 'node:path'
+import { tmpdir } from 'node:os'
 import { decide } from '../../copilot/edit-guard.mjs'
 
 const GUARD = fileURLToPath(new URL('../../copilot/edit-guard.mjs', import.meta.url))
@@ -216,4 +219,36 @@ test('run as a script: VS Code input, project root from the working folder', () 
   const inside = `${process.cwd()}/ai-sandbox/a.md`
   assertAllowed(run({ tool_name: 'create_file', tool_input: { filePath: inside, content: 'x' } }))
   assertDenied(run({ tool_name: 'create_file', tool_input: { filePath: `${process.cwd()}/src/A.java` } }))
+})
+
+test('run as a script through a symlinked folder: still decides (a silent guard would allow)', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'guard-link-'))
+  try {
+    // Link to a temporary copy, never to the real copilot/ folder: on Windows, a recursive
+    // delete can follow a junction and empty the folder it points to.
+    const real = join(dir, 'real')
+    mkdirSync(real)
+    copyFileSync(GUARD, join(real, 'edit-guard.mjs'))
+    const link = join(dir, 'plugin')
+    // 'junction' lets Windows make the link without admin rights; other systems ignore it.
+    symlinkSync(real, link, 'junction')
+    const result = spawnSync(process.execPath, [join(link, 'edit-guard.mjs')], {
+      input: JSON.stringify({ toolName: 'bash', toolArgs: { command: 'ls' }, cwd: ROOT }),
+      encoding: 'utf8',
+    })
+    assert.equal(result.status, 0, result.stderr)
+    assertDenied(JSON.parse(result.stdout))
+  } finally {
+    // Remove the link itself first, so the recursive delete never walks through it.
+    // unlink removes a symlink; Windows junctions need rmdir (which removes only the link).
+    const link = join(dir, 'plugin')
+    try {
+      unlinkSync(link)
+    } catch {
+      try {
+        rmdirSync(link)
+      } catch {}
+    }
+    rmSync(dir, { recursive: true, force: true })
+  }
 })
