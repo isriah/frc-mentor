@@ -2,6 +2,10 @@
 
 Bump `version` in `plugins/frc-mentor/.claude-plugin/plugin.json` with every change you want users to receive. Users stay on their installed version until it changes.
 
+## 0.8.4 (2026-10-26)
+
+- **The Copilot guard fails closed on Linux and macOS (Codespaces).** If VS Code couldn't find or run the guard, the hook exited with an error, VS Code treated that as a warning, and the edit went through with no message. The `bash` hook now checks that the guard file exists and that it printed a decision, and otherwise exits 2 (block). It also looks for the plugin folder in `COPILOT_PLUGIN_ROOT` and `CLAUDE_PLUGIN_ROOT` when `PLUGIN_ROOT` is unset. Not yet confirmed in a real Codespace: if calls are now blocked there, the message names the missing guard.
+
 ## 0.8.3 (2026-10-25)
 
 Fixes for the first three Copilot risks in `copilot/PLAN.md`.

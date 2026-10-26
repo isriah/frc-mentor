@@ -4,7 +4,7 @@
     "preToolUse": [
       {
         "type": "command",
-        "bash": "if command -v node >/dev/null 2>&1; then node \"${PLUGIN_ROOT:-.}/copilot/edit-guard.mjs\"; elif command -v pwsh >/dev/null 2>&1; then pwsh -NoProfile -NonInteractive -File \"${PLUGIN_ROOT:-.}/copilot/edit-guard.ps1\"; else echo 'FRC Mentor needs Node.js or PowerShell to check tool calls, so this one was blocked.' >&2; exit 2; fi",
+        "bash": "r=\"${PLUGIN_ROOT:-${COPILOT_PLUGIN_ROOT:-${CLAUDE_PLUGIN_ROOT:-.}}}\"; if command -v node >/dev/null 2>&1 && [ -f \"$r/copilot/edit-guard.mjs\" ]; then out=$(node \"$r/copilot/edit-guard.mjs\") && [ -n \"$out\" ] && { printf '%s' \"$out\"; exit 0; }; elif command -v pwsh >/dev/null 2>&1 && [ -f \"$r/copilot/edit-guard.ps1\" ]; then out=$(pwsh -NoProfile -NonInteractive -File \"$r/copilot/edit-guard.ps1\") && [ -n \"$out\" ] && { printf '%s' \"$out\"; exit 0; }; fi; echo 'FRC Mentor could not run its edit guard (it needs Node.js or PowerShell, and its own files), so this tool call was blocked.' >&2; exit 2",
         "powershell": "$r = if ($env:PLUGIN_ROOT) { $env:PLUGIN_ROOT } else { '.' }; Invoke-Expression (Get-Content -Raw -LiteralPath (Join-Path $r 'copilot/edit-guard.ps1'))",
         "timeoutSec": 10
       }
