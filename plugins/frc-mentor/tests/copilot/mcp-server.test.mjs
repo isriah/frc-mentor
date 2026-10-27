@@ -4,9 +4,9 @@
 import { after, test } from 'node:test'
 import assert from 'node:assert/strict'
 import { spawn } from 'node:child_process'
-import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
-import { join } from 'node:path'
+import { dirname, join } from 'node:path'
 import { createInterface } from 'node:readline'
 import { fileURLToPath } from 'node:url'
 
@@ -313,3 +313,40 @@ withServer(
   },
   { seedOldNotes: { 'MEMORY.md': '- [secret](secret.md) — x\n', 'secret.md': 'x\n' } },
 )
+
+/** Sends one initialize request to the server at `path` and returns its reply, or null if none comes. */
+function initializeAt(path) {
+  return new Promise((resolvePromise, reject) => {
+    const child = spawn(process.execPath, [path], { stdio: ['pipe', 'pipe', 'inherit'] })
+    const timer = setTimeout(() => {
+      child.kill()
+      resolvePromise(null)
+    }, 5000)
+    createInterface({ input: child.stdout }).on('line', line => {
+      clearTimeout(timer)
+      child.kill()
+      resolvePromise(JSON.parse(line))
+    })
+    child.on('error', reject)
+    child.on('close', () => {
+      clearTimeout(timer)
+      resolvePromise(null)
+    })
+    child.stdin.write(`${JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'initialize', params: { protocolVersion: '2025-06-18' } })}\n`)
+  })
+}
+
+test('the server answers when started through a symlinked plugin folder', async () => {
+  // A junction needs no admin rights on Windows; elsewhere the type is ignored.
+  const link = join(SCRATCH, 'linked-plugin')
+  symlinkSync(dirname(dirname(SERVER)), link, 'junction')
+  const reply = await initializeAt(join(link, 'mcp', 'server.mjs'))
+  assert.ok(reply, 'the server started through a symlink printed nothing')
+  assert.equal(reply.result.serverInfo.name, 'frc-mentor')
+})
+
+test('the server reports the plugin version from plugin.json', async () => {
+  const pluginJson = JSON.parse(readFileSync(new URL('../../.claude-plugin/plugin.json', import.meta.url), 'utf8'))
+  const reply = await initializeAt(SERVER)
+  assert.equal(reply.result.serverInfo.version, pluginJson.version)
+})

@@ -2,6 +2,14 @@
 
 Bump `version` in `plugins/frc-mentor/.claude-plugin/plugin.json` with every change you want users to receive. Users stay on their installed version until it changes.
 
+## Unreleased
+
+- **The notes and feedback server starts through a symlink.** It checked whether it was the main program by comparing paths without resolving links, so started through a linked plugin folder (a Codespace's `PLUGIN_ROOT`, an installed-plugin link) it ran, answered nothing, and the notes and feedback tools were missing. It now compares real paths, as the edit guard does.
+- **The server reports the plugin's version.** It read `0.8.0` from a constant; it now reads `version` from `.claude-plugin/plugin.json`, so there's no extra place to bump.
+- **The repository guard fails closed.** The `bash` hook that `install-repo-guard.sh` writes passed through Node's or `pwsh`'s exit code, so a guard that crashed (exit 1) or printed nothing let VS Code run the tool. It now uses the same wrapper as the plugin's `hooks.json`: no decision means exit 2. Rerun the script in robot repos to pick this up.
+- **The Windows hooks fail closed and find the plugin folder like the `bash` ones.** The `powershell` entries in `hooks.json` now fall back to `COPILOT_PLUGIN_ROOT` and `CLAUDE_PLUGIN_ROOT`, and the guard exits 2 if its script can't be read or loaded (before, that exited 1, which VS Code treats as "run the tool"). The repository guard's `powershell` entry does the same. The `userPromptSubmitted` `bash` entry got the same fallbacks.
+- **Tests:** new `tests/copilot/hook-commands.test.mjs` runs both `bash` guard commands with a working, crashing, silent, and missing guard; 2 new PowerShell tests (missing script, `COPILOT_PLUGIN_ROOT`); 2 new server tests (symlinked start, version). 72 in all.
+
 ## 0.8.4 (2026-10-26)
 
 - **The Copilot guard fails closed on Linux and macOS (Codespaces).** If VS Code couldn't find or run the guard, the hook exited with an error, VS Code treated that as a warning, and the edit went through with no message. The `bash` hook now checks that the guard file exists and that it printed a decision, and otherwise exits 2 (block). It also looks for the plugin folder in `COPILOT_PLUGIN_ROOT` and `CLAUDE_PLUGIN_ROOT` when `PLUGIN_ROOT` is unset. Not yet confirmed in a real Codespace: if calls are now blocked there, the message names the missing guard.

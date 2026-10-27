@@ -142,6 +142,27 @@ test('PowerShell guard: found through PLUGIN_ROOT when run from the workspace fo
   assert.equal(JSON.parse(denied.stdout).hookSpecificOutput.permissionDecision, 'deny')
 })
 
+test("PowerShell guard: blocks with exit 2 when it can't find its script", { skip }, async () => {
+  // VS Code runs any tool whose hook exits with something other than 0 or 2.
+  const workspace = mkdtempSync(join(tmpdir(), 'frc-ws-'))
+  const env = { ...process.env }
+  delete env.PLUGIN_ROOT
+  delete env.COPILOT_PLUGIN_ROOT
+  delete env.CLAUDE_PLUGIN_ROOT
+  const { status, stdout } = await runPowerShell(GUARD_COMMAND, JSON.stringify(cli('view', {})), { cwd: workspace, env })
+  assert.equal(status, 2)
+  assert.equal(stdout, '')
+})
+
+test('PowerShell guard: found through COPILOT_PLUGIN_ROOT when PLUGIN_ROOT is unset', { skip }, async () => {
+  const workspace = mkdtempSync(join(tmpdir(), 'frc-ws-'))
+  const env = { ...process.env, COPILOT_PLUGIN_ROOT: PLUGIN_ROOT }
+  delete env.PLUGIN_ROOT
+  const { status, stdout, stderr } = await runPowerShell(GUARD_COMMAND, JSON.stringify(cli('bash', { command: 'ls' })), { cwd: workspace, env })
+  assert.equal(status, 0, stderr)
+  assert.equal(JSON.parse(stdout).permissionDecision, 'deny')
+})
+
 test('prompt hook prints the always-on rule as VS Code context', { skip }, async () => {
   const { status, stdout, stderr } = await runPowerShell(RULE_COMMAND, '{"prompt":"hi"}', { cwd: PLUGIN_ROOT, env: process.env })
   assert.equal(status, 0, stderr)

@@ -5,14 +5,21 @@
 // on whatever Node the student has.
 
 import { spawn } from 'node:child_process'
-import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from 'node:fs'
+import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, realpathSync, renameSync, rmSync, statSync, writeFileSync } from 'node:fs'
 import { homedir } from 'node:os'
 import { join, resolve } from 'node:path'
 import { createInterface } from 'node:readline'
 import { fileURLToPath } from 'node:url'
 
 const SERVER_NAME = 'frc-mentor'
-const SERVER_VERSION = '0.8.0'
+// The plugin's own version, so it never drifts from plugin.json.
+const SERVER_VERSION = (() => {
+  try {
+    return JSON.parse(readFileSync(new URL('../.claude-plugin/plugin.json', import.meta.url), 'utf8')).version ?? 'unknown'
+  } catch {
+    return 'unknown'
+  }
+})()
 const PROTOCOL_VERSIONS = ['2025-06-18', '2025-03-26', '2024-11-05']
 
 // ---------------------------------------------------------------------------
@@ -429,6 +436,20 @@ function main() {
 }
 
 // Run only when started as a program, not when a test imports it.
-if (process.argv[1] && fileURLToPath(import.meta.url) === resolve(process.argv[1])) {
+// Node gives import.meta.url with links resolved, but argv[1] as typed, so compare real paths.
+// Otherwise a path through a symlink (PLUGIN_ROOT in a Codespace, an installed-plugin link)
+// would start a server that never answers, and the notes and feedback tools would vanish.
+function isMain() {
+  if (!process.argv[1]) {
+    return false
+  }
+  try {
+    return realpathSync(fileURLToPath(import.meta.url)) === realpathSync(resolve(process.argv[1]))
+  } catch {
+    return false
+  }
+}
+
+if (isMain()) {
   main()
 }

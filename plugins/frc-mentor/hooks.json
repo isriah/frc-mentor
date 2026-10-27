@@ -5,15 +5,15 @@
       {
         "type": "command",
         "bash": "r=\"${PLUGIN_ROOT:-${COPILOT_PLUGIN_ROOT:-${CLAUDE_PLUGIN_ROOT:-.}}}\"; if command -v node >/dev/null 2>&1 && [ -f \"$r/copilot/edit-guard.mjs\" ]; then out=$(node \"$r/copilot/edit-guard.mjs\") && [ -n \"$out\" ] && { printf '%s' \"$out\"; exit 0; }; elif command -v pwsh >/dev/null 2>&1 && [ -f \"$r/copilot/edit-guard.ps1\" ]; then out=$(pwsh -NoProfile -NonInteractive -File \"$r/copilot/edit-guard.ps1\") && [ -n \"$out\" ] && { printf '%s' \"$out\"; exit 0; }; fi; echo 'FRC Mentor could not run its edit guard (it needs Node.js or PowerShell, and its own files), so this tool call was blocked.' >&2; exit 2",
-        "powershell": "$r = if ($env:PLUGIN_ROOT) { $env:PLUGIN_ROOT } else { '.' }; Invoke-Expression (Get-Content -Raw -LiteralPath (Join-Path $r 'copilot/edit-guard.ps1'))",
+        "powershell": "$r = @($env:PLUGIN_ROOT, $env:COPILOT_PLUGIN_ROOT, $env:CLAUDE_PLUGIN_ROOT, '.') | Where-Object { $_ } | Select-Object -First 1; try { $s = Get-Content -Raw -LiteralPath (Join-Path $r 'copilot/edit-guard.ps1') -ErrorAction Stop; if (-not $s) { throw 'empty guard' }; Invoke-Expression $s } catch { [Console]::Error.WriteLine('FRC Mentor could not run its edit guard (it needs its own files), so this tool call was blocked.'); exit 2 }",
         "timeoutSec": 10
       }
     ],
     "userPromptSubmitted": [
       {
         "type": "command",
-        "bash": "cat \"${PLUGIN_ROOT:-.}/copilot/hard-rule.json\"",
-        "powershell": "$r = if ($env:PLUGIN_ROOT) { $env:PLUGIN_ROOT } else { '.' }; Get-Content -Raw -LiteralPath (Join-Path $r 'copilot/hard-rule.json')",
+        "bash": "cat \"${PLUGIN_ROOT:-${COPILOT_PLUGIN_ROOT:-${CLAUDE_PLUGIN_ROOT:-.}}}/copilot/hard-rule.json\"",
+        "powershell": "$r = @($env:PLUGIN_ROOT, $env:COPILOT_PLUGIN_ROOT, $env:CLAUDE_PLUGIN_ROOT, '.') | Where-Object { $_ } | Select-Object -First 1; Get-Content -Raw -LiteralPath (Join-Path $r 'copilot/hard-rule.json')",
         "timeoutSec": 10
       }
     ]

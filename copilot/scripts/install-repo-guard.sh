@@ -50,7 +50,8 @@ remove that file in the branch (it shows in the pull request).
 EOF
 
 # Hook commands run from the repo root (VS Code: the workspace folder), so relative paths work.
-# The bash entry tries Node, then PowerShell 7, and otherwise blocks the call (exit 2).
+# The bash entry tries Node, then PowerShell 7, and blocks the call (exit 2) if neither gives a
+# decision. Any other failure (exit 1, no output) would let VS Code run the tool anyway.
 cat > "$target/.github/hooks/frc-mentor.json" <<'EOF'
 {
   "version": 1,
@@ -58,8 +59,8 @@ cat > "$target/.github/hooks/frc-mentor.json" <<'EOF'
     "preToolUse": [
       {
         "type": "command",
-        "bash": "if command -v node >/dev/null 2>&1; then node .github/frc-mentor/edit-guard.mjs; elif command -v pwsh >/dev/null 2>&1; then pwsh -NoProfile -NonInteractive -File .github/frc-mentor/edit-guard.ps1; else echo 'FRC Mentor needs Node.js or PowerShell to check tool calls, so this one was blocked.' >&2; exit 2; fi",
-        "powershell": "Invoke-Expression (Get-Content -Raw -LiteralPath '.github/frc-mentor/edit-guard.ps1')",
+        "bash": "g=.github/frc-mentor; if command -v node >/dev/null 2>&1 && [ -f $g/edit-guard.mjs ]; then out=$(node $g/edit-guard.mjs) && [ -n \"$out\" ] && { printf '%s' \"$out\"; exit 0; }; elif command -v pwsh >/dev/null 2>&1 && [ -f $g/edit-guard.ps1 ]; then out=$(pwsh -NoProfile -NonInteractive -File $g/edit-guard.ps1) && [ -n \"$out\" ] && { printf '%s' \"$out\"; exit 0; }; fi; echo 'FRC Mentor could not run its edit guard (it needs Node.js or PowerShell, and the files in .github/frc-mentor/), so this tool call was blocked.' >&2; exit 2",
+        "powershell": "try { $s = Get-Content -Raw -LiteralPath '.github/frc-mentor/edit-guard.ps1' -ErrorAction Stop; if (-not $s) { throw 'empty guard' }; Invoke-Expression $s } catch { [Console]::Error.WriteLine('FRC Mentor could not run its edit guard (it needs the files in .github/frc-mentor/), so this tool call was blocked.'); exit 2 }",
         "timeoutSec": 10
       }
     ],
