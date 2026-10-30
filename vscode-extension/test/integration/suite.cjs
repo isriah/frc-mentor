@@ -76,6 +76,15 @@ exports.run = async function run() {
   await view.signOut()
   check('signing out returns to the sign-in screen', posted.some(m => m.type === 'state' && m.phase === 'signed-out'))
 
+  // The panel's buttons come from the plugin's hooks/shared.ts.
+  const panel = { webview: { options: {}, html: '', cspSource: 'vscode-webview:', asWebviewUri: uri => uri, onDidReceiveMessage: () => ({ dispose() {} }), postMessage: async () => true } }
+  view.resolveWebviewView(panel)
+  const attribute = /data-buttons="([^"]*)"/.exec(panel.webview.html)?.[1] ?? '[]'
+  const buttons = JSON.parse(attribute.replace(/&quot;/g, '"').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&'))
+  check('the panel shows the plugin buttons, with short commands',
+    JSON.stringify(buttons.map(b => b.command)) === JSON.stringify(['/review', '/tour', '/style-check', '/suggest-features', '/brainstorm', '/mentor-feedback']) &&
+      buttons.every(b => b.label && b.description), buttons)
+
   if (failures.length) {
     throw new Error(`${failures.length} integration checks failed: ${failures.join('; ')}`)
   }

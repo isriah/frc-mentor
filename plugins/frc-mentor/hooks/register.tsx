@@ -1,61 +1,15 @@
 import { atom, read, update } from 'claude-code'
 import type { EngineInterface, Register, RenderInput } from 'claude-code'
+import { MENTOR_BUTTONS, SANDBOX_EXTENSIONS, SANDBOX_FOLDER, sandboxTypesText, type MentorButton } from './shared'
 
-// One button per mentor skill. Pressing one puts the skill's command at the
-// start of the prompt box; the student finishes the sentence and presses Enter.
-type MentorButton = {
-  key: string
-  label: string
-  shortLabel: string
-  command: string
-  // The tooltip on the button's info icon, and its help line in the terminal.
-  description: string
+// One button per mentor skill, defined in shared.ts (the VS Code extension shows the same ones).
+// Pressing one puts the skill's command at the start of the prompt box; the student finishes the
+// sentence and presses Enter.
+const BUTTONS = MENTOR_BUTTONS
+
+function commandFor(button: MentorButton): string {
+  return `/frc-mentor:${button.skill}`
 }
-
-const BUTTONS: readonly MentorButton[] = [
-  {
-    key: 'review',
-    label: 'Review',
-    shortLabel: 'Review',
-    command: '/frc-mentor:review',
-    description: 'Get feedback on code you wrote: bugs, robot risks, and design.',
-  },
-  {
-    key: 'tour',
-    label: 'Tour the code',
-    shortLabel: 'Tour',
-    command: '/frc-mentor:tour',
-    description: 'Walk through how part of the robot code works, from button to motor.',
-  },
-  {
-    key: 'style',
-    label: 'Style check',
-    shortLabel: 'Style',
-    command: '/frc-mentor:style-check',
-    description: 'Check naming, comments, and structure against the team style guide.',
-  },
-  {
-    key: 'ideas',
-    label: 'Feature ideas',
-    shortLabel: 'Ideas',
-    command: '/frc-mentor:suggest-features',
-    description: 'Get feature ideas that fit this robot, with links to read.',
-  },
-  {
-    key: 'plan',
-    label: 'Plan something',
-    shortLabel: 'Plan',
-    command: '/frc-mentor:brainstorm',
-    description: 'Think through how to build something before you write it.',
-  },
-  {
-    key: 'report',
-    label: 'Report bad answer',
-    shortLabel: 'Report',
-    command: '/frc-mentor:mentor-feedback',
-    description: 'Tell the mentors one of my answers was wrong or unhelpful.',
-  },
-]
 
 // Below this width the full labels wrap onto several rows, so the short ones are used.
 const FULL_LABEL_MIN_COLUMNS = 110
@@ -117,12 +71,12 @@ const isHelpOpen = atom({ plugin: 'frc-mentor', key: 'isHelpOpen' } as const, fa
 // The checks go by spelling: they only have to stop the mentor itself.
 const FILE_WRITING_TOOLS = ['Write', 'Edit', 'MultiEdit', 'NotebookEdit']
 const NOTES_FOLDER_SEGMENT = '/.claude/agent-memory/'
-const SANDBOX_FOLDER = 'ai-sandbox'
-// `.gitignore` is allowed so the sandbox can ignore itself and never reach the team's repo.
-const SANDBOX_FILE = /(\.(html?|svg|md|txt|csv)|^\.gitignore)$/i
+// The folder and file types come from shared.ts. `.gitignore` is also allowed so the sandbox can
+// ignore itself and never reach the team's repo.
+const SANDBOX_FILE = new RegExp(`(\\.(${SANDBOX_EXTENSIONS.join('|')})|^\\.gitignore)$`, 'i')
 const EDIT_DENIED =
   "Mentor mode can't change robot code or project files. Describe the change so the student can make it. " +
-  `Teaching materials (.html, .svg, .md, .txt, .csv) can go in the ${SANDBOX_FOLDER}/ folder when asked. ` +
+  `Teaching materials (${sandboxTypesText()}) can go in the ${SANDBOX_FOLDER}/ folder when asked. ` +
   'A mentor can turn the FRC Mentor plugin off for themselves in /plugins.'
 
 function normalize(path: string): string {
@@ -160,7 +114,7 @@ async function pressButton($: EngineInterface, button: MentorButton): Promise<vo
   const { text } = await $.prompt.read()
   // Swap out an earlier press's command so presses don't stack up.
   const rest = text.trimStart().replace(LEADING_COMMAND, '')
-  await $.prompt.fill({ text: `${button.command} ${rest}`, mode: 'replace' })
+  await $.prompt.fill({ text: `${commandFor(button)} ${rest}`, mode: 'replace' })
 }
 
 function escapeXml(text: string): string {

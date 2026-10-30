@@ -12,7 +12,9 @@ The plugin itself is unchanged (still 0.7.0). New alongside it:
 - **Mentor tools 0.2.0:** `/frc-mentor-tools:usage-report` reads the server's export and reports topics, what to teach next, mentor mistakes as draft eval cases, safety counts and cost.
 - **Cost:** the system prompt and tools are cached for an hour, so conversations that start within an hour of each other share them. Web search is limited to two searches per turn, and the mentor is told to search only for documentation, not to understand the student's code.
 - **Each conversation keeps its settings:** the prompt, tools, model and effort it started with. Prompt edits and model or effort changes apply to new conversations, since changing them mid-conversation restarts the cache and invalidates the model's earlier reasoning.
-- **Tests:** server unit tests (28), an end-to-end run against fake Claude and GitHub services (44 checks), extension unit tests (9), and an integration test inside VS Code (20 checks).
+- **One definition of the buttons and sandbox rules:** `plugins/frc-mentor/hooks/shared.ts` holds the mentor buttons and the AI sandbox's folder and file types. The plugin's hooks, the extension and the server all read it, and a server test fails if `mentor.md`'s list of file types drifts from it. The plugin's behavior is unchanged except that `.htm` is no longer accepted as a teaching file (`.html` still is), matching the extension.
+- **Haiku for cheap testing:** setting `MENTOR_MODEL=claude-haiku-5-5` works: Haiku conversations get the basic web search and fetch tools, and the cost estimate includes Haiku's higher rate for prompts over 100,000 tokens.
+- **Tests:** server unit tests (32), an end-to-end run against fake Claude and GitHub services (44 checks), extension unit tests (10), an integration test inside VS Code (21 checks), and the plugin's own tests (19).
 
 ## 0.7.0 (2026-10-21)
 

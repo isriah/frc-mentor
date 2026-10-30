@@ -1,6 +1,6 @@
 import type Anthropic from '@anthropic-ai/sdk'
 import { describe, expect, it, vi } from 'vitest'
-import { checkClientToolInput, planToolCalls, runServerTool, TOOLS } from '../src/tools'
+import { checkClientToolInput, planToolCalls, runServerTool, toolsFor } from '../src/tools'
 
 type Block = Anthropic.Beta.Messages.BetaContentBlock
 
@@ -9,9 +9,18 @@ function toolUse(id: string, name: string, input: Record<string, unknown>): Bloc
 }
 
 describe('tool list', () => {
+  const typeOf = (model: string, name: string) => toolsFor(model).find(tool => 'name' in tool && tool.name === name)?.type
+
   it('has unique names', () => {
-    const names = TOOLS.map(tool => ('name' in tool ? tool.name : ''))
+    const names = toolsFor('claude-opus-5-5').map(tool => ('name' in tool ? tool.name : ''))
     expect(new Set(names).size).toBe(names.length)
+  })
+
+  it('gives Haiku the basic web tools and other models the filtering ones', () => {
+    expect(typeOf('claude-haiku-5-5', 'web_search')).toBe('web_search_20250305')
+    expect(typeOf('claude-haiku-5-5', 'web_fetch')).toBe('web_fetch_20250910')
+    expect(typeOf('claude-opus-5-5', 'web_search')).toBe('web_search_20260209')
+    expect(typeOf('claude-sonnet-5-5', 'web_fetch')).toBe('web_fetch_20260209')
   })
 })
 

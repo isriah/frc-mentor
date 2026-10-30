@@ -1,5 +1,6 @@
 import * as path from 'node:path'
 import { describe, expect, it } from 'vitest'
+import { SANDBOX_EXTENSIONS } from '../../plugins/frc-mentor/hooks/shared'
 import { describeToolCall, FILE_REFERENCE, isInsideGit, isSecretPath, numberLines, resolveInside, SANDBOX_FILE_NAME } from '../src/paths'
 
 const root = path.resolve('/robot')
@@ -49,6 +50,12 @@ describe('numberLines', () => {
 })
 
 describe('sandbox names', () => {
+  it('allows every file type the plugin allows', () => {
+    for (const extension of SANDBOX_EXTENSIONS) {
+      expect(SANDBOX_FILE_NAME.test(`demo.${extension}`)).toBe(true)
+    }
+  })
+
   it('matches the server rule', () => {
     expect(SANDBOX_FILE_NAME.test('state-machine.svg')).toBe(true)
     expect(SANDBOX_FILE_NAME.test('Intake.java')).toBe(false)

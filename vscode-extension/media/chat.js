@@ -4,15 +4,9 @@
   const vscode = acquireVsCodeApi()
   const app = document.getElementById('app')
 
-  // Same buttons, commands and descriptions as the Claude Code plugin's mentor buttons.
-  const BUTTONS = [
-    { label: 'Review', command: '/review', description: 'Get feedback on code you wrote: bugs, robot risks, and design.' },
-    { label: 'Tour the code', command: '/tour', description: 'Walk through how part of the robot code works, from button to motor.' },
-    { label: 'Style check', command: '/style-check', description: 'Check naming, comments, and structure against the team style guide.' },
-    { label: 'Feature ideas', command: '/suggest-features', description: 'Get feature ideas that fit this robot, with links to read.' },
-    { label: 'Plan something', command: '/brainstorm', description: 'Think through how to build something before you write it.' },
-    { label: 'Report bad answer', command: '/mentor-feedback', description: 'Tell the mentors one of my answers was wrong or unhelpful.' },
-  ]
+  // The mentor buttons come from the extension, which reads them from the plugin's
+  // hooks/shared.ts, so the panel always shows the same ones as the Claude Code plugin.
+  const BUTTONS = JSON.parse(app.dataset.buttons || '[]')
   const EXAMPLES = [
     'review my elevator code',
     'how does our intake work?',

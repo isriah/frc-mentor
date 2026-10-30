@@ -1,5 +1,25 @@
 import { describe, expect, it } from 'vitest'
+import { MENTOR_BUTTONS, SANDBOX_EXTENSIONS, SANDBOX_FOLDER } from '../../plugins/frc-mentor/hooks/shared'
 import { expandCommand, findSkill, formatIdeContext, SKILLS, studentMessageText, SYSTEM_PROMPT } from '../src/prompt'
+import { SANDBOX_FILE_NAME } from '../src/tools'
+
+describe('definitions shared with the plugin (plugins/frc-mentor/hooks/shared.ts)', () => {
+  it('has every button start a skill students can run', () => {
+    for (const button of MENTOR_BUTTONS) {
+      expect(findSkill(button.skill)?.userInvocable, `button "${button.label}"`).toBe(true)
+      expect(expandCommand(`/${button.skill}`)?.skill.name).toBe(button.skill)
+    }
+  })
+
+  it("matches mentor.md's own list of teaching-file types", () => {
+    expect(SYSTEM_PROMPT).toContain(`${SANDBOX_FOLDER}/`)
+    for (const extension of SANDBOX_EXTENSIONS) {
+      expect(SYSTEM_PROMPT, `mentor.md should list .${extension}`).toContain(`\`.${extension}\``)
+      expect(SANDBOX_FILE_NAME.test(`demo.${extension}`)).toBe(true)
+    }
+    expect(SANDBOX_FILE_NAME.test('Demo.java')).toBe(false)
+  })
+})
 
 describe('system prompt', () => {
   it('starts with the plugin mentor instructions and adds the safety and app sections', () => {

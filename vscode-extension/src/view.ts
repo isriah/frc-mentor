@@ -1,6 +1,7 @@
 import MarkdownIt from 'markdown-it'
 import * as path from 'node:path'
 import * as vscode from 'vscode'
+import { MENTOR_BUTTONS } from '../../plugins/frc-mentor/hooks/shared'
 import { ApiError, MentorApi, type IdeContext, type PublicUser, type TurnBody } from './api'
 import { describeToolCall, isSecretPath, resolveInside, toProjectPath } from './paths'
 import { runTool } from './tools'
@@ -24,6 +25,12 @@ function serverUrl(): string | undefined {
     return undefined
   }
   return raw.replace(/\/+$/, '')
+}
+
+/** The mentor buttons, as the panel shows them: the same ones as the plugin, with short commands. */
+function panelButtons(): string {
+  const buttons = MENTOR_BUTTONS.map(button => ({ label: button.label, command: `/${button.skill}`, description: button.description }))
+  return JSON.stringify(buttons).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
 }
 
 function nonce(): string {
@@ -104,7 +111,7 @@ export class MentorView implements vscode.WebviewViewProvider {
 <title>FRC Mentor</title>
 </head>
 <body>
-<div id="app"></div>
+<div id="app" data-buttons="${panelButtons()}"></div>
 <script nonce="${scriptNonce}" src="${js}"></script>
 </body>
 </html>`

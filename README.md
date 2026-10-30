@@ -34,6 +34,7 @@ frc-mentor/
 │   │   │   ├── ref-feature-catalog/    ←   curated feature ideas with reading links
 │   │   │   └── ref-exemplar-repos/     ←   other teams' code worth reading
 │   │   ├── hooks/register.tsx          ← the mentor buttons, and the guard that blocks project edits
+│   │   ├── hooks/shared.ts             ← the buttons and AI sandbox rules, also read by the extension and server
 │   │   ├── types/index.d.ts            ← state the buttons keep (for the add-on checker)
 │   │   ├── tests/                      ← automated tests for the buttons and the guard
 │   │   └── evals/                      ← test cases; run after every change
@@ -51,7 +52,7 @@ frc-mentor/
 └── scripts/build-mentor-bundle.mjs     ← packs mentor.md and the skills for the server
 ```
 
-The extension uses the plugin's own `mentor.md` and skills, so editing those changes both. After any change to them, redeploy the server (see [Updating](#updating)).
+The extension uses the plugin's own `mentor.md` and skills, and the buttons and sandbox rules in `hooks/shared.ts`, so editing those changes both. After any change to them, redeploy the server (see [Updating](#updating)).
 
 | You want to... | Edit |
 | :- | :- |
@@ -61,7 +62,8 @@ The extension uses the plugin's own `mentor.md` and skills, so editing those cha
 | Point students at a strong team's code | `skills/ref-exemplar-repos/SKILL.md` |
 | Update for a new season or robot | `skills/ref-season/SKILL.md` |
 | Change how a review, tour, or style check is structured | `plugins/frc-mentor/skills/<name>/SKILL.md` |
-| Change the buttons or the edit guard | `plugins/frc-mentor/hooks/register.tsx` (then run its tests) |
+| Change a mentor button, or the AI sandbox's folder or file types (the plugin, extension and server all read these) | `plugins/frc-mentor/hooks/shared.ts` (then run the plugin's tests, and repackage the extension) |
+| Change how the buttons are drawn, or the edit guard | `plugins/frc-mentor/hooks/register.tsx` (then run its tests) |
 | Change the digest | `plugins/frc-mentor-tools/skills/digest/SKILL.md` |
 | Change what the extension's mentor does differently, or its safety rules | `server/prompts/app.md`, `server/prompts/safety.md` |
 | Change what the safety screen blocks or flags | `server/prompts/screening.md` (categories), `server/src/screening.ts` (actions) |
@@ -319,7 +321,7 @@ From `server/`:
 From `vscode-extension/`:
 
 - `npm test`: unit tests.
-- `npm run test:integration`: downloads VS Code, runs the extension in it against the `npm run e2e -- --keep` server, and checks the tools, sign-in and a full conversation (20 checks).
+- `npm run test:integration`: downloads VS Code, runs the extension in it against the `npm run e2e -- --keep` server, and checks the tools, sign-in, a full conversation, and the panel's buttons (21 checks).
 - To try it by hand, open `vscode-extension/` in VS Code, press `F5`, and in the new window set `frcMentor.serverUrl` to `http://127.0.0.1:8797` and `frcMentor.devLogin` to `student-one` while the e2e server is running.
 
 ## Roadmap

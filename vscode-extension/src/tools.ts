@@ -11,6 +11,7 @@ import {
   resolveInside,
   SANDBOX_FILE_NAME,
   SANDBOX_FOLDER,
+  sandboxTypesText,
   toProjectPath,
   type ToolCall,
 } from './paths'
@@ -166,7 +167,7 @@ async function writeSandboxFile(input: Record<string, unknown>): Promise<string>
   const fileName = typeof input.file_name === 'string' ? input.file_name : ''
   const content = typeof input.content === 'string' ? input.content : ''
   if (!SANDBOX_FILE_NAME.test(fileName)) {
-    throw new ToolError('Teaching files need a plain file name ending in .html, .svg, .md, .txt or .csv.')
+    throw new ToolError(`Teaching files need a plain file name ending in one of: ${sandboxTypesText()}.`)
   }
   const bytes = new TextEncoder().encode(content)
   if (bytes.length > MAX_SANDBOX_BYTES) {

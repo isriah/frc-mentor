@@ -1,10 +1,12 @@
 import * as path from 'node:path'
+import { SANDBOX_EXTENSIONS, SANDBOX_FOLDER, sandboxTypesText } from '../../plugins/frc-mentor/hooks/shared'
 
 // Pure helpers for the tools, kept free of the vscode module so they can be unit tested.
 
-export const SANDBOX_FOLDER = 'ai-sandbox'
-// Same rule as the server (server/src/tools.ts): a plain file name with a teaching-file extension.
-export const SANDBOX_FILE_NAME = /^[A-Za-z0-9][\w.-]{0,79}\.(html|svg|md|txt|csv)$/i
+export { SANDBOX_FOLDER, sandboxTypesText }
+// The folder and file types are shared with the plugin and the server. Here a teaching file is a
+// plain file name (no folders) with one of those types; the extension writes the .gitignore itself.
+export const SANDBOX_FILE_NAME = new RegExp(`^[A-Za-z0-9][\\w.-]{0,79}\\.(${SANDBOX_EXTENSIONS.join('|')})$`, 'i')
 
 // Folders no tool looks in: build output, version control, editor settings, and the sandbox.
 export const EXCLUDE_GLOB = '**/{.git,.gradle,build,bin,out,node_modules,.vscode,.idea,.wpilib,ai-sandbox}/**'

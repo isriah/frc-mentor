@@ -91,6 +91,19 @@ describe('usageTotals', () => {
     expect(totals.costUsd).toBeCloseTo(0.1, 6)
   })
 
+  it('prices Haiku 5.5 requests over 100,000 prompt tokens at the higher rate', () => {
+    const short = usageTotals(
+      { input_tokens: 1_000, output_tokens: 0, cache_read_input_tokens: 99_000, cache_creation_input_tokens: 0 } as Anthropic.Beta.Messages.BetaUsage,
+      'claude-haiku-5-5',
+    )
+    const long = usageTotals(
+      { input_tokens: 1_000, output_tokens: 0, cache_read_input_tokens: 100_000, cache_creation_input_tokens: 0 } as Anthropic.Beta.Messages.BetaUsage,
+      'claude-haiku-5-5',
+    )
+    expect(short.costUsd).toBeCloseTo((1_000 * 0.1 + 99_000 * 0.01) / 1e6, 9)
+    expect(long.costUsd).toBeCloseTo((1_000 * 0.5 + 100_000 * 0.05) / 1e6, 9)
+  })
+
   it('prices each attempt at its own model when a fallback ran', () => {
     const totals = usageTotals(
       {
@@ -103,7 +116,8 @@ describe('usageTotals', () => {
       } as unknown as Anthropic.Beta.Messages.BetaUsage,
       'claude-haiku-5-5',
     )
-    expect(totals.costUsd).toBeCloseTo(4.1, 6)
+    // $4 for the Opus attempt; the Haiku attempt is over 100K tokens, so $0.50 at its higher rate.
+    expect(totals.costUsd).toBeCloseTo(4.5, 6)
   })
 })
 

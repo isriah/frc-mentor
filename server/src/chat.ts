@@ -7,7 +7,7 @@ import { HttpError, json, readJson } from './http'
 import { contextTokens, usageTotals } from './pricing'
 import { findSkill, studentMessageText, SYSTEM_PROMPT, type IdeContext } from './prompt'
 import { decideForMentor, decideForStudent, screen } from './screening'
-import { planToolCalls, runServerTool, TOOLS, type ClientToolCall } from './tools'
+import { planToolCalls, runServerTool, toolsFor, type ClientToolCall } from './tools'
 
 type ContentBlockParam = Anthropic.Beta.Messages.BetaContentBlockParam
 type MessageParam = Anthropic.Beta.Messages.BetaMessageParam
@@ -54,20 +54,24 @@ const REFERENCE_NAMES: Record<string, string> = {
   'ref-exemplar-repos': "the list of other teams' code",
 }
 
-let currentPrompt: Promise<{ hash: string; toolsJson: string }> | undefined
+const currentPrompts = new Map<string, Promise<{ hash: string; toolsJson: string }>>()
 
-/** This deploy's system prompt and tools, identified by a hash of their exact bytes. */
-function currentPromptVersion(): Promise<{ hash: string; toolsJson: string }> {
-  currentPrompt ??= (async () => {
-    const toolsJson = JSON.stringify(TOOLS)
-    return { hash: await sha256(`${SYSTEM_PROMPT}\n${toolsJson}`), toolsJson }
-  })()
-  return currentPrompt
+/** This deploy's system prompt and a model's tools, identified by a hash of their exact bytes. */
+function currentPromptVersion(model: string): Promise<{ hash: string; toolsJson: string }> {
+  let version = currentPrompts.get(model)
+  if (!version) {
+    version = (async () => {
+      const toolsJson = JSON.stringify(toolsFor(model))
+      return { hash: await sha256(`${SYSTEM_PROMPT}\n${toolsJson}`), toolsJson }
+    })()
+    currentPrompts.set(model, version)
+  }
+  return version
 }
 
 /** The settings a new conversation starts with, with the prompt saved so the conversation can keep it. */
 async function currentSettings(db: Db, settings: Config): Promise<PinnedSettings> {
-  const { hash, toolsJson } = await currentPromptVersion()
+  const { hash, toolsJson } = await currentPromptVersion(settings.mentorModel)
   await db.savePromptVersion(hash, SYSTEM_PROMPT, toolsJson)
   return { promptHash: hash, model: settings.mentorModel, effort: settings.mentorEffort }
 }

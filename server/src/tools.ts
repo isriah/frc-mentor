@@ -1,4 +1,5 @@
 import type Anthropic from '@anthropic-ai/sdk'
+import { SANDBOX_EXTENSIONS, sandboxTypesText } from '../../plugins/frc-mentor/hooks/shared'
 import { SKILLS, findSkill } from './prompt'
 
 type ToolUnion = Anthropic.Beta.Messages.BetaToolUnion
@@ -12,14 +13,15 @@ export const CLIENT_TOOLS = new Set(['read_file', 'find_files', 'search_code', '
 // Tools the server runs itself.
 export const SERVER_TOOLS = new Set(['load_skill', 'update_notes', 'file_feedback'])
 
-export const SANDBOX_FILE_NAME = /^[A-Za-z0-9][\w.-]{0,79}\.(html|svg|md|txt|csv)$/i
+// A plain file name (no folders) with one of the teaching-file types the plugin and extension share.
+export const SANDBOX_FILE_NAME = new RegExp(`^[A-Za-z0-9][\\w.-]{0,79}\\.(${SANDBOX_EXTENSIONS.join('|')})$`, 'i')
 const MAX_SANDBOX_BYTES = 500_000
 const MAX_NOTES_CHARS = 6_000
 
 const skillNames = SKILLS.map(skill => skill.name)
 
 // The order never changes, so the tool list stays in the cached prompt prefix.
-export const TOOLS: ToolUnion[] = [
+const CUSTOM_TOOLS: ToolUnion[] = [
   {
     name: 'read_file',
     description:
@@ -77,7 +79,7 @@ export const TOOLS: ToolUnion[] = [
     input_schema: {
       type: 'object',
       properties: {
-        file_name: { type: 'string', description: 'File name only, ending in .html, .svg, .md, .txt or .csv' },
+        file_name: { type: 'string', description: `File name only, ending in one of: ${sandboxTypesText()}` },
         content: { type: 'string', description: 'The full file contents' },
       },
       required: ['file_name', 'content'],
@@ -116,10 +118,28 @@ export const TOOLS: ToolUnion[] = [
       required: ['title', 'body'],
     },
   },
-  // Each search in a turn re-reads the whole conversation, so searches are the costliest tool.
-  { type: 'web_search_20260209', name: 'web_search', max_uses: 2 },
-  { type: 'web_fetch_20260209', name: 'web_fetch', max_uses: 5 },
 ]
+
+// Each search in a turn re-reads the whole conversation, so searches are the costliest tool.
+const MAX_SEARCHES = 2
+const MAX_FETCHES = 5
+
+/**
+ * The tools for a model. The newer web tools filter results by running code, which Haiku may
+ * not support, so Haiku gets the basic versions.
+ */
+export function toolsFor(model: string): ToolUnion[] {
+  const web: ToolUnion[] = model.startsWith('claude-haiku')
+    ? [
+        { type: 'web_search_20250305', name: 'web_search', max_uses: MAX_SEARCHES },
+        { type: 'web_fetch_20250910', name: 'web_fetch', max_uses: MAX_FETCHES },
+      ]
+    : [
+        { type: 'web_search_20260209', name: 'web_search', max_uses: MAX_SEARCHES },
+        { type: 'web_fetch_20260209', name: 'web_fetch', max_uses: MAX_FETCHES },
+      ]
+  return [...CUSTOM_TOOLS, ...web]
+}
 
 export interface ClientToolCall {
   id: string
@@ -163,7 +183,7 @@ export function checkClientToolInput(name: string, input: Record<string, unknown
     case 'write_sandbox_file': {
       const fileName = text('file_name') ?? ''
       if (!SANDBOX_FILE_NAME.test(fileName)) {
-        return 'Teaching files need a plain file name (no folders) ending in .html, .svg, .md, .txt or .csv.'
+        return `Teaching files need a plain file name (no folders) ending in one of: ${sandboxTypesText()}.`
       }
       const content = text('content')
       if (content === undefined) {
