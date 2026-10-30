@@ -308,7 +308,7 @@ From `server/`:
 
 - `npm test`: unit tests.
 - `npm run e2e`: runs the real Worker and a local database against fake Claude and GitHub services, and walks through a mentor and a student's whole flow (41 checks, no API key, no cost). Add `-- --keep` to leave it running and get a dashboard link.
-- `npm run dev`: a local server on the real API. Copy `.dev.vars.example` to `.dev.vars` first.
+- `npm run dev`: a local server on the real API, at `http://127.0.0.1:8787`. First copy `.dev.vars.example` to `.dev.vars` and fill it in, and run `npm run db:migrate:local` once to create the local database.
 
 From `vscode-extension/`:
 
