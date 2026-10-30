@@ -256,7 +256,13 @@ Conversations are deleted after `RETENTION_DAYS` (365 by default) by a daily job
 
 ### Set it up
 
-1. **API key.** In the [Claude Console](https://console.anthropic.com), use or create the organization that should own this (ideally the school's or district's), add credits, and create an API key. A Claude Pro plan doesn't include API credits. Ask Anthropic for the child-safety system prompt at the same time.
+1. **API key.** In the [Claude Console](https://platform.claude.com), use or create the organization that should own this (ideally the school's or district's) and add credits. A Claude Pro plan doesn't include API credits. Ask Anthropic for the child-safety system prompt at the same time.
+   - **Make a workspace for it.** On the [Workspaces](https://platform.claude.com/settings/workspaces) page, create one named something like "FRC Mentor", select it, and set a monthly limit under **Spend limits**. Anthropic enforces that limit, unlike the server's own limits, which are estimates. The Default Workspace can't have a spend limit.
+   - **Create the key** on the [API keys](https://platform.claude.com/settings/keys) page:
+     - **Workspace:** the FRC Mentor workspace. This is required: the server doesn't name a workspace on its requests, so a key that isn't limited to one workspace fails on every request.
+     - **Linked account:** yourself for testing on your own computer. For the deployed server, use a service account, so the key doesn't stop working if your account leaves the organization. An organization admin creates one on the [Service accounts](https://platform.claude.com/settings/service-accounts) page and adds it to the workspace.
+     - **Expiration:** 7 or 30 days for local testing. For the deployed server, a date such as the end of the season, or **Never** if you'll replace it yourself. Anthropic emails you 7 days before a key expires; after that, students see "The mentor server's API key isn't working."
+   - Copy the key when it's shown; the Console shows it only once.
 2. **Server.** You need a free Cloudflare account. From `server/`:
 
    ```bash
