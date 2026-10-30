@@ -68,6 +68,29 @@ describe('usageTotals', () => {
     expect(totals.webSearches).toBe(2)
   })
 
+  it('prices 1-hour cache writes higher than 5-minute ones', () => {
+    const totals = usageTotals(
+      {
+        input_tokens: 0,
+        output_tokens: 0,
+        cache_read_input_tokens: 0,
+        cache_creation_input_tokens: 2_000_000,
+        cache_creation: { ephemeral_5m_input_tokens: 1_000_000, ephemeral_1h_input_tokens: 1_000_000 },
+      } as Anthropic.Beta.Messages.BetaUsage,
+      'claude-opus-5-5',
+    )
+    expect(totals.costUsd).toBeCloseTo(5 + 8, 6)
+    expect(totals.cacheWriteTokens).toBe(2_000_000)
+  })
+
+  it('uses Sonnet 5.5 cache reads at 0.05x input', () => {
+    const totals = usageTotals(
+      { input_tokens: 0, output_tokens: 0, cache_read_input_tokens: 1_000_000, cache_creation_input_tokens: 0 } as Anthropic.Beta.Messages.BetaUsage,
+      'claude-sonnet-5-5',
+    )
+    expect(totals.costUsd).toBeCloseTo(0.1, 6)
+  })
+
   it('prices each attempt at its own model when a fallback ran', () => {
     const totals = usageTotals(
       {

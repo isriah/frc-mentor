@@ -305,7 +305,7 @@ Students then open the panel, sign in with GitHub, and accept the notice. Select
 
 ### Updating
 
-- **Mentor behavior** (`mentor.md`, skills, `server/prompts/`): run `npm run deploy` in `server/`. Students get it on their next message; nothing to reinstall.
+- **Mentor behavior** (`mentor.md`, skills, `server/prompts/`, or `MENTOR_MODEL` and `MENTOR_EFFORT`): run `npm run deploy` in `server/`. Nothing to reinstall. Changes apply to **new conversations**: a conversation keeps the prompt, tools, model and effort it started with, because changing them partway through restarts the prompt cache and invalidates the model's earlier reasoning. Students get the update when they press **New conversation**.
 - **The extension itself:** bump `version` in `vscode-extension/package.json`, run `npm run package`, and have students install the new `.vsix`.
 
 ### Develop and test
@@ -313,7 +313,7 @@ Students then open the panel, sign in with GitHub, and accept the notice. Select
 From `server/`:
 
 - `npm test`: unit tests.
-- `npm run e2e`: runs the real Worker and a local database against fake Claude and GitHub services, and walks through a mentor and a student's whole flow (41 checks, no API key, no cost). Add `-- --keep` to leave it running and get a dashboard link.
+- `npm run e2e`: runs the real Worker and a local database against fake Claude and GitHub services, and walks through a mentor and a student's whole flow (44 checks, no API key, no cost). Add `-- --keep` to leave it running and get a dashboard link.
 - `npm run dev`: a local server on the real API, at `http://127.0.0.1:8787`. First copy `.dev.vars.example` to `.dev.vars` and fill it in, and run `npm run db:migrate:local` once to create the local database.
 
 From `vscode-extension/`:

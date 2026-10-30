@@ -116,7 +116,8 @@ export const TOOLS: ToolUnion[] = [
       required: ['title', 'body'],
     },
   },
-  { type: 'web_search_20260209', name: 'web_search', max_uses: 5 },
+  // Each search in a turn re-reads the whole conversation, so searches are the costliest tool.
+  { type: 'web_search_20260209', name: 'web_search', max_uses: 2 },
   { type: 'web_fetch_20260209', name: 'web_fetch', max_uses: 5 },
 ]
 

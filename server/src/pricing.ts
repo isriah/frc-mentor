@@ -1,20 +1,22 @@
 import type Anthropic from '@anthropic-ai/sdk'
 
-// US dollars per million tokens, from Anthropic's published API prices (October 2026).
+// US dollars per million tokens, from https://platform.claude.com/docs/en/about-claude/pricing
+// (checked 2026-10-30). Cache writes cost more for the 1-hour cache than the 5-minute one.
 // Costs in reports are estimates from token counts; the Claude Console has the real bill.
-type Price = { input: number; output: number; cacheRead: number; cacheWrite: number }
+type Price = { input: number; output: number; cacheRead: number; cacheWrite5m: number; cacheWrite1h: number }
 
 const PRICES: Record<string, Price> = {
-  'claude-opus-5-5': { input: 4, output: 20, cacheRead: 0.2, cacheWrite: 5 },
-  'claude-opus-5': { input: 5, output: 25, cacheRead: 0.5, cacheWrite: 6.25 },
-  'claude-opus-4-8': { input: 5, output: 25, cacheRead: 0.5, cacheWrite: 6.25 },
-  'claude-sonnet-5-5': { input: 2, output: 10, cacheRead: 0.2, cacheWrite: 2.5 },
-  'claude-sonnet-5': { input: 2, output: 10, cacheRead: 0.2, cacheWrite: 2.5 },
-  'claude-haiku-5-5': { input: 0.1, output: 0.5, cacheRead: 0.01, cacheWrite: 0.125 },
+  'claude-opus-5-5': { input: 4, output: 20, cacheRead: 0.2, cacheWrite5m: 5, cacheWrite1h: 8 },
+  'claude-opus-5': { input: 5, output: 25, cacheRead: 0.5, cacheWrite5m: 6.25, cacheWrite1h: 10 },
+  'claude-opus-4-8': { input: 5, output: 25, cacheRead: 0.5, cacheWrite5m: 6.25, cacheWrite1h: 10 },
+  'claude-sonnet-5-5': { input: 2, output: 10, cacheRead: 0.1, cacheWrite5m: 2.5, cacheWrite1h: 4 },
+  'claude-sonnet-5': { input: 2, output: 10, cacheRead: 0.2, cacheWrite5m: 2.5, cacheWrite1h: 4 },
+  // Prompts up to 100,000 tokens, which covers the safety screen.
+  'claude-haiku-5-5': { input: 0.1, output: 0.5, cacheRead: 0.01, cacheWrite5m: 0.125, cacheWrite1h: 0.2 },
 }
 
 // Unknown models are priced like the most expensive one here, so limits err on the safe side.
-const FALLBACK_PRICE: Price = { input: 5, output: 25, cacheRead: 0.5, cacheWrite: 6.25 }
+const FALLBACK_PRICE: Price = { input: 5, output: 25, cacheRead: 0.5, cacheWrite5m: 6.25, cacheWrite1h: 10 }
 
 const WEB_SEARCH_USD = 0.01
 
@@ -33,11 +35,21 @@ type TokenCounts = {
   output_tokens?: number | null
   cache_read_input_tokens?: number | null
   cache_creation_input_tokens?: number | null
+  // The cache writes split by duration, when the response gives the split.
+  cache_creation?: { ephemeral_5m_input_tokens?: number | null; ephemeral_1h_input_tokens?: number | null } | null
   model?: string | null
 }
 
 function priceFor(model: string): Price {
   return PRICES[model] ?? FALLBACK_PRICE
+}
+
+function cacheWriteCost(counts: TokenCounts, price: Price): number {
+  const split = counts.cache_creation
+  if (split) {
+    return (split.ephemeral_5m_input_tokens ?? 0) * price.cacheWrite5m + (split.ephemeral_1h_input_tokens ?? 0) * price.cacheWrite1h
+  }
+  return (counts.cache_creation_input_tokens ?? 0) * price.cacheWrite5m
 }
 
 function costOf(counts: TokenCounts, model: string): number {
@@ -46,7 +58,7 @@ function costOf(counts: TokenCounts, model: string): number {
     ((counts.input_tokens ?? 0) * price.input +
       (counts.output_tokens ?? 0) * price.output +
       (counts.cache_read_input_tokens ?? 0) * price.cacheRead +
-      (counts.cache_creation_input_tokens ?? 0) * price.cacheWrite) /
+      cacheWriteCost(counts, price)) /
     1_000_000
   )
 }

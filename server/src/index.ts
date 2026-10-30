@@ -66,7 +66,7 @@ async function route(request: Request, env: Env, ctx: ExecutionContext): Promise
       return json(await db.listConversations(user.id, 30))
     }
     if (path === '/api/conversations' && method === 'POST') {
-      return createConversation(request, db, user)
+      return createConversation(request, env, db, user)
     }
     if ((match = /^\/api\/conversations\/([\w-]+)$/.exec(path)) && method === 'GET') {
       return getTranscript(db, user, match[1]!)

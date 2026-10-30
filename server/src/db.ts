@@ -31,6 +31,16 @@ export interface Conversation {
   last_input_tokens: number
   pending_json: string | null
   busy_until: string | null
+  // What the conversation started with; null on conversations from before migration 0002.
+  prompt_hash: string | null
+  model: string | null
+  effort: string | null
+}
+
+export interface PinnedSettings {
+  promptHash: string
+  model: string
+  effort: string
 }
 
 export interface MessageRow {
@@ -216,8 +226,31 @@ export class Db {
 
   // ---- Conversations and messages ----
 
-  async createConversation(id: string, userId: number, workspace: string | null): Promise<void> {
-    await this.db.prepare('INSERT INTO conversations (id, user_id, workspace) VALUES (?, ?, ?)').bind(id, userId, workspace).run()
+  async createConversation(id: string, userId: number, workspace: string | null, pinned: PinnedSettings): Promise<void> {
+    await this.db
+      .prepare('INSERT INTO conversations (id, user_id, workspace, prompt_hash, model, effort) VALUES (?, ?, ?, ?, ?, ?)')
+      .bind(id, userId, workspace, pinned.promptHash, pinned.model, pinned.effort)
+      .run()
+  }
+
+  /** Stores a system prompt and tool list, once per distinct version. */
+  async savePromptVersion(hash: string, system: string, toolsJson: string): Promise<void> {
+    await this.db
+      .prepare('INSERT OR IGNORE INTO prompt_versions (hash, system, tools_json) VALUES (?, ?, ?)')
+      .bind(hash, system, toolsJson)
+      .run()
+  }
+
+  getPromptVersion(hash: string): Promise<{ system: string; tools_json: string } | null> {
+    return this.db.prepare('SELECT system, tools_json FROM prompt_versions WHERE hash = ?').bind(hash).first()
+  }
+
+  /** Pins settings on a conversation that has none yet (one from before prompt pinning). */
+  async pinConversation(id: string, pinned: PinnedSettings): Promise<void> {
+    await this.db
+      .prepare('UPDATE conversations SET prompt_hash = ?, model = ?, effort = ? WHERE id = ? AND prompt_hash IS NULL')
+      .bind(pinned.promptHash, pinned.model, pinned.effort, id)
+      .run()
   }
 
   getConversation(id: string): Promise<Conversation | null> {
@@ -412,6 +445,11 @@ export class Db {
         .bind(cutoff),
       this.db.prepare("DELETE FROM flags WHERE status = 'resolved' AND created_at < datetime('now', ?)").bind(cutoff),
       this.db.prepare("DELETE FROM conversations WHERE updated_at < datetime('now', ?)").bind(cutoff),
+      // Prompt versions no conversation uses anymore. A day's grace covers one saved for a conversation being created.
+      this.db.prepare(
+        `DELETE FROM prompt_versions WHERE created_at < datetime('now', '-1 day')
+           AND hash NOT IN (SELECT prompt_hash FROM conversations WHERE prompt_hash IS NOT NULL)`,
+      ),
       this.db.prepare("DELETE FROM sessions WHERE expires_at < datetime('now')"),
       this.db.prepare("DELETE FROM login_codes WHERE expires_at < datetime('now')"),
     ])

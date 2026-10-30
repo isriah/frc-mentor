@@ -138,11 +138,14 @@ async function main() {
 
     const mentorRequest = requests.filter(r => r.body.stream)[0]?.body
     const firstUser = mentorRequest?.messages?.[0]?.content?.[0]?.text ?? ''
+    const systemBlock = mentorRequest?.system?.[0]
     check('the system prompt is the plugin mentor prompt plus the app sections',
-      typeof mentorRequest?.system === 'string' && mentorRequest.system.startsWith('You are a programming mentor') && mentorRequest.system.includes('Running in the FRC Mentor extension'))
-    check('the request uses the configured model, effort, caching and refusal fallback',
-      mentorRequest?.model === 'claude-opus-5-5' && mentorRequest?.output_config?.effort === 'medium' &&
-      mentorRequest?.cache_control?.type === 'ephemeral' && mentorRequest?.fallbacks === 'default' &&
+      typeof systemBlock?.text === 'string' && systemBlock.text.startsWith('You are a programming mentor') && systemBlock.text.includes('Running in the FRC Mentor extension'))
+    check('the system prompt and tools are cached for an hour, the conversation for 5 minutes',
+      systemBlock?.cache_control?.ttl === '1h' && mentorRequest?.cache_control?.type === 'ephemeral' && mentorRequest.cache_control.ttl === undefined)
+    check('web search is limited to two per turn', mentorRequest?.tools?.find(t => t.name === 'web_search')?.max_uses === 2)
+    check('the request uses the configured model, effort and refusal fallback',
+      mentorRequest?.model === 'claude-opus-5-5' && mentorRequest?.output_config?.effort === 'medium' && mentorRequest?.fallbacks === 'default' &&
       String(requests.find(r => r.body.stream)?.headers['anthropic-beta']).includes('server-side-fallback-2026-07-01'))
     check('the first message carries notes, the selection, and the expanded review skill',
       firstUser.includes('<student_notes>') && firstUser.includes('lines 3-4 selected') && firstUser.includes('<skill name="review">') && firstUser.includes('Target: src/main/java/frc/robot/Robot.java'))
@@ -154,7 +157,10 @@ async function main() {
     check('the turn finishes after the tool results', text2.includes('never stops the motor') && text2.includes('**Next:**') && second.events.at(-1)?.type === 'done')
     check('notes are saved through the server', second.events.some(e => e.type === 'status' && /notes/i.test(e.text)))
 
-    const replay = requests.filter(r => r.body.stream)[1]?.body?.messages ?? []
+    const [firstCall, secondCall] = requests.filter(r => r.body.stream).map(r => r.body)
+    check('every step of a conversation sends the same prompt and tools',
+      JSON.stringify(firstCall?.system) === JSON.stringify(secondCall?.system) && JSON.stringify(firstCall?.tools) === JSON.stringify(secondCall?.tools))
+    const replay = secondCall?.messages ?? []
     const assistantTurn = replay.find(m => m.role === 'assistant')
     const resultsTurn = replay[replay.length - 1]
     check('thinking blocks and tool calls are sent back unchanged', assistantTurn?.content?.[0]?.type === 'thinking' && assistantTurn.content[0].signature === 'sig-0')

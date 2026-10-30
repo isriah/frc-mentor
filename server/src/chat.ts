@@ -1,7 +1,7 @@
 import Anthropic from '@anthropic-ai/sdk'
-import type { AuthedUser } from './auth'
-import { Db, type Conversation, type NewFlag } from './db'
-import { config, type Config, type Env } from './env'
+import { sha256, type AuthedUser } from './auth'
+import { Db, type Conversation, type NewFlag, type PinnedSettings } from './db'
+import { config, type Config, type Effort, type Env } from './env'
 import { contentForHistory, longestJavaBlock, MAX_JAVA_LINES, replyText } from './history'
 import { HttpError, json, readJson } from './http'
 import { contextTokens, usageTotals } from './pricing'
@@ -12,6 +12,7 @@ import { planToolCalls, runServerTool, TOOLS, type ClientToolCall } from './tool
 type ContentBlockParam = Anthropic.Beta.Messages.BetaContentBlockParam
 type MessageParam = Anthropic.Beta.Messages.BetaMessageParam
 type ToolResult = Anthropic.Beta.Messages.BetaToolResultBlockParam
+type ToolUnion = Anthropic.Beta.Messages.BetaToolUnion
 
 /** One line of the NDJSON stream a turn returns to the extension. */
 export type TurnEvent =
@@ -51,6 +52,51 @@ const REFERENCE_NAMES: Record<string, string> = {
   'ref-style-guide': 'the team style guide',
   'ref-feature-catalog': 'the feature catalog',
   'ref-exemplar-repos': "the list of other teams' code",
+}
+
+let currentPrompt: Promise<{ hash: string; toolsJson: string }> | undefined
+
+/** This deploy's system prompt and tools, identified by a hash of their exact bytes. */
+function currentPromptVersion(): Promise<{ hash: string; toolsJson: string }> {
+  currentPrompt ??= (async () => {
+    const toolsJson = JSON.stringify(TOOLS)
+    return { hash: await sha256(`${SYSTEM_PROMPT}\n${toolsJson}`), toolsJson }
+  })()
+  return currentPrompt
+}
+
+/** The settings a new conversation starts with, with the prompt saved so the conversation can keep it. */
+async function currentSettings(db: Db, settings: Config): Promise<PinnedSettings> {
+  const { hash, toolsJson } = await currentPromptVersion()
+  await db.savePromptVersion(hash, SYSTEM_PROMPT, toolsJson)
+  return { promptHash: hash, model: settings.mentorModel, effort: settings.mentorEffort }
+}
+
+interface Pinned {
+  system: string
+  tools: ToolUnion[]
+  model: string
+  effort: Effort
+}
+
+/**
+ * The prompt, tools, model and effort this conversation started with. Changing any of them
+ * partway through would restart the cache, and changing the prompt or tools invalidates the
+ * model's earlier reasoning, so edits and setting changes apply to new conversations.
+ */
+async function pinnedFor(db: Db, settings: Config, conversation: Conversation): Promise<Pinned> {
+  let pinned: PinnedSettings
+  if (conversation.prompt_hash && conversation.model && conversation.effort) {
+    pinned = { promptHash: conversation.prompt_hash, model: conversation.model, effort: conversation.effort }
+  } else {
+    pinned = await currentSettings(db, settings)
+    await db.pinConversation(conversation.id, pinned)
+  }
+  const version = await db.getPromptVersion(pinned.promptHash)
+  if (!version) {
+    throw new HttpError(409, 'prompt_gone', 'This conversation is too old to continue. Start a new conversation.')
+  }
+  return { system: version.system, tools: JSON.parse(version.tools_json), model: pinned.model, effort: pinned.effort as Effort }
 }
 
 export function anthropicClient(env: Env): Anthropic {
@@ -263,18 +309,21 @@ async function runModel(turn: Turn): Promise<void> {
       }),
   }
 
+  const pinned = await pinnedFor(db, settings, conversation)
   for (let call = 0; call < MAX_MODEL_CALLS; call++) {
     const history = (await db.modelHistory(conversation.id)) as MessageParam[]
     const stream = turn.client.beta.messages.stream({
-      model: settings.mentorModel,
+      model: pinned.model,
       max_tokens: MAX_OUTPUT_TOKENS,
       betas: ['server-side-fallback-2026-07-01'],
       fallbacks: 'default',
-      system: SYSTEM_PROMPT,
-      tools: TOOLS,
-      // Caches everything up to the newest message, so each step re-reads the history cheaply.
+      // The prompt and tools are cached for an hour, so conversations that start within an hour
+      // of each other share them. They render before the system text, so this marker covers both.
+      system: [{ type: 'text', text: pinned.system, cache_control: { type: 'ephemeral', ttl: '1h' } }],
+      tools: pinned.tools,
+      // Caches the growing conversation (5 minutes), so each step re-reads the history cheaply.
       cache_control: { type: 'ephemeral' },
-      output_config: { effort: settings.mentorEffort },
+      output_config: { effort: pinned.effort },
       messages: history,
     })
     for await (const event of stream) {
@@ -476,10 +525,11 @@ export async function handleTurn(request: Request, env: Env, ctx: ExecutionConte
 }
 
 /** POST /api/conversations */
-export async function createConversation(request: Request, db: Db, user: AuthedUser): Promise<Response> {
+export async function createConversation(request: Request, env: Env, db: Db, user: AuthedUser): Promise<Response> {
   const body = await readJson<{ workspace?: unknown }>(request)
   const id = crypto.randomUUID()
-  await db.createConversation(id, user.id, typeof body.workspace === 'string' ? body.workspace.slice(0, 200) : null)
+  const workspace = typeof body.workspace === 'string' ? body.workspace.slice(0, 200) : null
+  await db.createConversation(id, user.id, workspace, await currentSettings(db, config(env)))
   return json({ id })
 }
 

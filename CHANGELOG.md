@@ -10,7 +10,9 @@ The plugin itself is unchanged (still 0.7.0). New alongside it:
 - **FRC Mentor server** (`server/`, a Cloudflare Worker with a D1 database): holds the API key, signs students in with GitHub against a mentor-managed roster, keeps every conversation, screens each student message before the mentor sees it and each reply after, enforces daily and monthly spending limits, and deletes conversations after a retention period. The system prompt is the plugin's `mentor.md` plus `server/prompts/safety.md` and `server/prompts/app.md`.
 - **Mentor dashboard** at `/admin`: cost and activity, the flag queue, full transcripts, the roster, the mentor's notes on each student, and report tokens.
 - **Mentor tools 0.2.0:** `/frc-mentor-tools:usage-report` reads the server's export and reports topics, what to teach next, mentor mistakes as draft eval cases, safety counts and cost.
-- **Tests:** server unit tests (26), an end-to-end run against fake Claude and GitHub services (41 checks), extension unit tests (9), and an integration test inside VS Code (20 checks).
+- **Cost:** the system prompt and tools are cached for an hour, so conversations that start within an hour of each other share them. Web search is limited to two searches per turn, and the mentor is told to search only for documentation, not to understand the student's code.
+- **Each conversation keeps its settings:** the prompt, tools, model and effort it started with. Prompt edits and model or effort changes apply to new conversations, since changing them mid-conversation restarts the cache and invalidates the model's earlier reasoning.
+- **Tests:** server unit tests (28), an end-to-end run against fake Claude and GitHub services (44 checks), extension unit tests (9), and an integration test inside VS Code (20 checks).
 
 ## 0.7.0 (2026-10-21)
 
