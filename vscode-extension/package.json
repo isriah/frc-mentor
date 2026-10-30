@@ -1,0 +1,141 @@
+{
+  "name": "frc-mentor",
+  "displayName": "FRC Mentor",
+  "description": "The team's AI programming mentor for robot code. Reviews code, explains it, and helps you plan, without writing it for you.",
+  "version": "0.1.0",
+  "publisher": "robolancers",
+  "private": true,
+  "license": "UNLICENSED",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/RoboLancers/frc-mentor"
+  },
+  "engines": {
+    "vscode": "^1.90.0"
+  },
+  "categories": [
+    "Education",
+    "Programming Languages"
+  ],
+  "main": "./dist/extension.js",
+  "activationEvents": [],
+  "contributes": {
+    "viewsContainers": {
+      "activitybar": [
+        {
+          "id": "frcMentor",
+          "title": "FRC Mentor",
+          "icon": "media/icon.svg"
+        }
+      ]
+    },
+    "views": {
+      "frcMentor": [
+        {
+          "type": "webview",
+          "id": "frcMentor.chat",
+          "name": "Mentor"
+        }
+      ]
+    },
+    "commands": [
+      {
+        "command": "frcMentor.newConversation",
+        "title": "New conversation",
+        "category": "FRC Mentor",
+        "icon": "$(add)"
+      },
+      {
+        "command": "frcMentor.openConversation",
+        "title": "Open an earlier conversation",
+        "category": "FRC Mentor",
+        "icon": "$(history)"
+      },
+      {
+        "command": "frcMentor.askAboutSelection",
+        "title": "Ask the mentor about this",
+        "category": "FRC Mentor"
+      },
+      {
+        "command": "frcMentor.openDashboard",
+        "title": "Open mentor dashboard",
+        "category": "FRC Mentor"
+      },
+      {
+        "command": "frcMentor.signOut",
+        "title": "Sign out",
+        "category": "FRC Mentor"
+      }
+    ],
+    "menus": {
+      "view/title": [
+        {
+          "command": "frcMentor.newConversation",
+          "when": "view == frcMentor.chat",
+          "group": "navigation@1"
+        },
+        {
+          "command": "frcMentor.openConversation",
+          "when": "view == frcMentor.chat",
+          "group": "navigation@2"
+        },
+        {
+          "command": "frcMentor.openDashboard",
+          "when": "view == frcMentor.chat && frcMentor.isMentor"
+        },
+        {
+          "command": "frcMentor.signOut",
+          "when": "view == frcMentor.chat"
+        }
+      ],
+      "editor/context": [
+        {
+          "command": "frcMentor.askAboutSelection",
+          "when": "editorHasSelection",
+          "group": "navigation@90"
+        }
+      ],
+      "commandPalette": [
+        {
+          "command": "frcMentor.openDashboard",
+          "when": "frcMentor.isMentor"
+        }
+      ]
+    },
+    "configuration": {
+      "title": "FRC Mentor",
+      "properties": {
+        "frcMentor.serverUrl": {
+          "type": "string",
+          "default": "",
+          "markdownDescription": "Address of the team's FRC Mentor server, like `https://frc-mentor.example.workers.dev`. Mentors usually set this in the robot project's `.vscode/settings.json`."
+        },
+        "frcMentor.devLogin": {
+          "type": "string",
+          "default": "",
+          "markdownDescription": "**For mentors testing a local server only.** Signs in as this roster username without GitHub. Works only when the server runs on `localhost` with `DEV_LOGIN_ENABLED`."
+        }
+      }
+    }
+  },
+  "scripts": {
+    "build": "esbuild src/extension.ts --bundle --platform=node --format=cjs --target=node18 --external:vscode --outfile=dist/extension.js --sourcemap",
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "test": "vitest run test/*.test.ts",
+    "test:integration": "npm run build && node test/integration/run.mjs",
+    "package": "npm run build && vsce package --no-dependencies --skip-license"
+  },
+  "dependencies": {
+    "markdown-it": "^14.1.0"
+  },
+  "devDependencies": {
+    "@types/markdown-it": "^14.1.2",
+    "@types/node": "^20.19.0",
+    "@types/vscode": "~1.90.0",
+    "@vscode/test-electron": "^3.1.0",
+    "@vscode/vsce": "^3.6.0",
+    "esbuild": "^0.25.10",
+    "typescript": "^5.9.3",
+    "vitest": "^4.0.5"
+  }
+}

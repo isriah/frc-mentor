@@ -1,0 +1,6 @@
+# Copy to .dev.vars for `npm run dev` (it's git-ignored). Real deployments use `wrangler secret put`.
+ANTHROPIC_API_KEY=sk-ant-...
+# Your GitHub username, so you're a mentor on the local server.
+MENTOR_GITHUB_LOGINS=your-github-username
+# Lets the extension sign in by roster name (frcMentor.devLogin) instead of GitHub. Localhost only.
+DEV_LOGIN_ENABLED=true

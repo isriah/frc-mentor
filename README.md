@@ -12,7 +12,9 @@ A Claude Code plugin that turns a session into a programming mentor for our robo
 
 It **never writes code students can paste in**. That rule lives in the mentor's system prompt, and the plugin itself blocks the mentor from changing project files.
 
-A second plugin, **frc-mentor-tools**, is for mentors only. It provides a [weekly teaching digest](#teaching-digest).
+A second plugin, **frc-mentor-tools**, is for mentors only. It provides a [weekly teaching digest](#teaching-digest) and a [usage report](#mentor-review-and-reports) for the extension.
+
+The same mentor also comes as a **[standalone VS Code extension](#standalone-extension-students-under-18)** for students who can't have their own Claude account. It runs on the team's API key through a server the team controls, which screens and logs every conversation for mentors to review.
 
 ## What's where
 
@@ -21,23 +23,35 @@ frc-mentor/
 ├── .claude-plugin/marketplace.json     ← lets Claude Code install both plugins from this repo
 ├── .github/ISSUE_TEMPLATE/             ← the mentor-feedback form
 ├── examples/                           ← settings to drop into the robot-code repo and this repo
-└── plugins/
-    ├── frc-mentor/                     ← the student-facing mentor
-    │   ├── .claude-plugin/plugin.json  ← version number (bump it to ship changes)
-    │   ├── settings.json               ← makes "mentor" the session's agent when the plugin is enabled
-    │   ├── agents/mentor.md            ← persona, hard rules, and student-notes rules (the system prompt)
-    │   ├── skills/                     ← review, style-check, suggest-features, brainstorm, tour, mentor-feedback
-    │   │   ├── ref-season/             ← the knowledge, as hidden reference skills: edit these most
-    │   │   ├── ref-style-guide/        ←   numbered team style rules
-    │   │   ├── ref-feature-catalog/    ←   curated feature ideas with reading links
-    │   │   └── ref-exemplar-repos/     ←   other teams' code worth reading
-    │   ├── hooks/register.tsx          ← the mentor buttons, and the guard that blocks project edits
-    │   ├── types/index.d.ts            ← state the buttons keep (for the add-on checker)
-    │   ├── tests/                      ← automated tests for the buttons and the guard
-    │   └── evals/                      ← test cases; run after every change
-    └── frc-mentor-tools/               ← mentors only
-        └── skills/digest/              ← weekly teaching digest
+├── plugins/
+│   ├── frc-mentor/                     ← the student-facing mentor
+│   │   ├── .claude-plugin/plugin.json  ← version number (bump it to ship changes)
+│   │   ├── settings.json               ← makes "mentor" the session's agent when the plugin is enabled
+│   │   ├── agents/mentor.md            ← persona, hard rules, and student-notes rules (the system prompt)
+│   │   ├── skills/                     ← review, style-check, suggest-features, brainstorm, tour, mentor-feedback
+│   │   │   ├── ref-season/             ← the knowledge, as hidden reference skills: edit these most
+│   │   │   ├── ref-style-guide/        ←   numbered team style rules
+│   │   │   ├── ref-feature-catalog/    ←   curated feature ideas with reading links
+│   │   │   └── ref-exemplar-repos/     ←   other teams' code worth reading
+│   │   ├── hooks/register.tsx          ← the mentor buttons, and the guard that blocks project edits
+│   │   ├── types/index.d.ts            ← state the buttons keep (for the add-on checker)
+│   │   ├── tests/                      ← automated tests for the buttons and the guard
+│   │   └── evals/                      ← test cases; run after every change
+│   └── frc-mentor-tools/               ← mentors only
+│       └── skills/
+│           ├── digest/                 ← weekly teaching digest
+│           └── usage-report/           ← report on the extension's conversations and cost
+├── server/                             ← the standalone extension's backend (Cloudflare Worker + D1)
+│   ├── prompts/                        ← extension-only prompt sections: safety, app differences, screening
+│   ├── src/                            ← API, chat loop, safety screen, mentor dashboard
+│   ├── migrations/                     ← database tables
+│   ├── PRIVACY.md                      ← privacy notice draft, served at /privacy
+│   └── test/                           ← unit tests, and an end-to-end test with fake Claude and GitHub
+├── vscode-extension/                   ← the standalone extension students install
+└── scripts/build-mentor-bundle.mjs     ← packs mentor.md and the skills for the server
 ```
+
+The extension uses the plugin's own `mentor.md` and skills, so editing those changes both. After any change to them, redeploy the server (see [Updating](#updating)).
 
 | You want to... | Edit |
 | :- | :- |
@@ -49,6 +63,9 @@ frc-mentor/
 | Change how a review, tour, or style check is structured | `plugins/frc-mentor/skills/<name>/SKILL.md` |
 | Change the buttons or the edit guard | `plugins/frc-mentor/hooks/register.tsx` (then run its tests) |
 | Change the digest | `plugins/frc-mentor-tools/skills/digest/SKILL.md` |
+| Change what the extension's mentor does differently, or its safety rules | `server/prompts/app.md`, `server/prompts/safety.md` |
+| Change what the safety screen blocks or flags | `server/prompts/screening.md` (categories), `server/src/screening.ts` (actions) |
+| Change the extension's panel or its tools | `vscode-extension/media/`, `vscode-extension/src/tools.ts` |
 
 The `ref-*` skills are hidden from the `/` menu. The mentor loads them like its other skills, so it never needs permission to read them, and they stay plain markdown below a short header.
 
@@ -206,7 +223,98 @@ claude plugin eval . --case pseudocode-loophole --runs 1 --ablation none
 Anthropic's consumer accounts are for people 18 and older. Anthropic's usage policy lets organizations offer API-based tools to minors only with extra safeguards. So:
 
 - **Students 18 and older** can use their own Claude account with the plugin, like mentors.
-- **Younger students:** the likely route is pull-request reviews and `@claude` replies on GitHub through the Claude Code GitHub Action. It runs on a team API key and can load this same plugin, and every exchange is visible to mentors in the pull-request thread. Even then the team is the organization offering access to minors, so check Anthropic's current usage policy and your school's rules first.
+- **Younger students** use the [standalone extension](#standalone-extension-students-under-18), which is built around those safeguards. The team, or better the school or district, is then the organization offering access to minors, so check Anthropic's current usage policy and your school's rules first.
+
+## Standalone extension (students under 18)
+
+The extension is the same mentor in its own VS Code panel. Students don't need a Claude account: messages go through the team's server, which holds the API key.
+
+```text
+VS Code extension  ──►  FRC Mentor server (Cloudflare Worker)  ──►  Claude API
+ (student's laptop)      signs in, screens, logs, limits cost
+   runs the file tools    mentor dashboard for adults
+```
+
+- **Same mentor.** The server sends the plugin's `mentor.md` as the system prompt, plus `server/prompts/safety.md` (rules for talking with minors) and `server/prompts/app.md` (what's different outside Claude Code). It uses the same skills, buttons and student notes. The mentor still can't change robot code: its only tools read the project, check the Problems panel, search the web, and save teaching files in `ai-sandbox/`.
+- **The server owns the conversation.** It keeps the history and builds every request, so a modified extension can't change the prompt or use the API key for anything else.
+- **Model:** Claude Opus 5.5 at medium effort by default (`MENTOR_MODEL`, `MENTOR_EFFORT` in `server/wrangler.jsonc`). Claude Sonnet 5.5 costs half as much per token. If a safety classifier declines a request, the API's server-side fallback retries it on another model automatically. Screening uses Claude Haiku 5.5.
+
+### How it meets Anthropic's requirements for minors
+
+Anthropic's [guidelines for organizations serving minors](https://support.claude.com/en/articles/9307344-responsible-use-of-anthropic-s-models-guidelines-for-organizations-serving-minors) ask for these safeguards:
+
+| Requirement | What the extension does |
+| :- | :- |
+| Age verification | Only GitHub accounts a mentor adds to the roster can sign in. The roster is the check that users are your students. |
+| Content moderation and filtering | A safety screen (Claude Haiku 5.5) reads every student message first. Self-harm, violence, sexual content, harassment and drugs are blocked before they reach the mentor; a crisis message gets the 988 Lifeline and a trusted-adult prompt instead. Every reply is screened afterward and flagged if needed. Replies with more than 3 lines of Java are flagged as rule breaks. |
+| Child-safety system prompt | `server/prompts/safety.md` holds the team's rules. **Ask Anthropic for its child-safety system prompt** and add it at the top of that file. |
+| Monitoring and reporting | Every conversation is stored and readable in the mentor dashboard. Flags land in a review queue, sorted by severity. Optional Discord alerts for high and urgent flags (without message content). Students report bad answers with the **Report bad answer** button. |
+| Telling users it's an AI | A first-run notice students must accept, and a banner above every chat. |
+| Following child-safety and privacy laws, stated publicly | `server/PRIVACY.md` is a draft notice, served at `/privacy`. **Have the school or district complete it** (FERPA, state student-privacy laws, consent). |
+
+Conversations are deleted after `RETENTION_DAYS` (365 by default) by a daily job.
+
+### Set it up
+
+1. **API key.** In the [Claude Console](https://console.anthropic.com), use or create the organization that should own this (ideally the school's or district's), add credits, and create an API key. A Claude Pro plan doesn't include API credits. Ask Anthropic for the child-safety system prompt at the same time.
+2. **Server.** You need a free Cloudflare account. From `server/`:
+
+   ```bash
+   npm install
+   npx wrangler login
+   npx wrangler d1 create frc-mentor
+   ```
+
+   Put the printed `database_id` in `wrangler.jsonc`, and your GitHub username in `MENTOR_GITHUB_LOGINS` (other mentors can be added in the dashboard later). Then:
+
+   ```bash
+   npm run db:migrate:remote
+   npx wrangler secret put ANTHROPIC_API_KEY
+   npm run deploy
+   ```
+
+   Optionally `npx wrangler secret put ALERT_WEBHOOK_URL` with a Discord webhook from a mentors-only channel. The deploy prints the server's address, like `https://frc-mentor.<you>.workers.dev`.
+3. **Privacy notice.** Fill in the bracketed parts of `server/PRIVACY.md` with the school, then redeploy.
+4. **Extension.** From `vscode-extension/`: `npm install`, then `npm run package`. It makes `frc-mentor-0.1.0.vsix`. Students install it in WPILib's VS Code: Extensions view (`Ctrl+Shift+X`), the `...` menu, **Install from VSIX...**.
+5. **Point the robot project at the server.** Commit this to the robot repo's `.vscode/settings.json`:
+
+   ```json
+   { "frcMentor.serverUrl": "https://frc-mentor.<you>.workers.dev" }
+   ```
+
+6. **Roster.** Install the extension yourself, open the FRC Mentor panel (the speech-bubble icon in the activity bar), and sign in with GitHub. Run **FRC Mentor: Open mentor dashboard** from the Command Palette, then add each student's GitHub username on the **Roster** tab.
+
+Students then open the panel, sign in with GitHub, and accept the notice. Selecting code before asking attaches it, like the Claude Code extension; right-click a selection and choose **Ask the mentor about this**, too.
+
+### Limits and cost
+
+- Each student has a daily limit (`DAILY_LIMIT_USD`, $2 by default; change one student's on the Roster tab) and the team has a monthly limit (`MONTHLY_LIMIT_USD`, $100). Days and months are UTC.
+- A conversation stops taking messages past `MAX_CONTEXT_TOKENS` (250,000), and the student starts a new one.
+- Costs in the dashboard are estimates from token counts. Watch them the first week to see what a typical conversation costs with your students; the Claude Console has the actual bill.
+
+### Mentor review and reports
+
+- **Dashboard.** **FRC Mentor: Open mentor dashboard** opens a one-time sign-in link in your browser. It has an overview (cost per day, limits, activity), the flag queue, every conversation with the tools the mentor used, the roster, and the mentor's notes on each student.
+- **Weekly report.** On the dashboard's **Reports** tab, create a report token. Set `FRC_MENTOR_URL` and `FRC_MENTOR_TOKEN` where you run Claude Code, then run `/frc-mentor-tools:usage-report` in this repo. It summarizes topics, what to teach next, mentor mistakes (as draft eval cases), safety counts and cost. Reports save to `reports/`, which is git-ignored.
+
+### Updating
+
+- **Mentor behavior** (`mentor.md`, skills, `server/prompts/`): run `npm run deploy` in `server/`. Students get it on their next message; nothing to reinstall.
+- **The extension itself:** bump `version` in `vscode-extension/package.json`, run `npm run package`, and have students install the new `.vsix`.
+
+### Develop and test
+
+From `server/`:
+
+- `npm test`: unit tests.
+- `npm run e2e`: runs the real Worker and a local database against fake Claude and GitHub services, and walks through a mentor and a student's whole flow (41 checks, no API key, no cost). Add `-- --keep` to leave it running and get a dashboard link.
+- `npm run dev`: a local server on the real API. Copy `.dev.vars.example` to `.dev.vars` first.
+
+From `vscode-extension/`:
+
+- `npm test`: unit tests.
+- `npm run test:integration`: downloads VS Code, runs the extension in it against the `npm run e2e -- --keep` server, and checks the tools, sign-in and a full conversation (20 checks).
+- To try it by hand, open `vscode-extension/` in VS Code, press `F5`, and in the new window set `frcMentor.serverUrl` to `http://127.0.0.1:8797` and `frcMentor.devLogin` to `student-one` while the e2e server is running.
 
 ## Roadmap
 
@@ -215,6 +323,8 @@ Anthropic's consumer accounts are for people 18 and older. Anthropic's usage pol
 - [ ] Mentor pilot: run the pilot checks; collect bad answers as eval cases
 - [ ] Choose exemplar teams, then add a "harvest" command to frc-mentor-tools that drafts catalog "Seen in" entries for review
 - [ ] Run the teaching digest weekly on a schedule once the repos are on GitHub, delivered somewhere only mentors can see
+- [x] Student access for under-18 students: the standalone extension
+- [ ] Extension pilot: deploy the server, get Anthropic's child-safety prompt, complete `PRIVACY.md` with the school, and try it with a few students
 - [ ] Student access via GitHub pull-request reviews
 - [ ] Optionally let the mentor read `git diff` so students can say "review what I changed today"
 

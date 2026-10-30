@@ -2,6 +2,16 @@
 
 Bump `version` in `plugins/frc-mentor/.claude-plugin/plugin.json` with every change you want users to receive. Users stay on their installed version until it changes.
 
+## Standalone extension 0.1.0 and mentor tools 0.2.0 (2026-10-30, not yet deployed)
+
+The plugin itself is unchanged (still 0.7.0). New alongside it:
+
+- **FRC Mentor VS Code extension** (`vscode-extension/`): the same mentor, prompt and skills in its own panel, for students who can't have a Claude account. Mentor buttons, attached selections, clickable `path:line` references, teaching files in `ai-sandbox/`, a first-run notice, and an always-visible "AI, not a person" banner.
+- **FRC Mentor server** (`server/`, a Cloudflare Worker with a D1 database): holds the API key, signs students in with GitHub against a mentor-managed roster, keeps every conversation, screens each student message before the mentor sees it and each reply after, enforces daily and monthly spending limits, and deletes conversations after a retention period. The system prompt is the plugin's `mentor.md` plus `server/prompts/safety.md` and `server/prompts/app.md`.
+- **Mentor dashboard** at `/admin`: cost and activity, the flag queue, full transcripts, the roster, the mentor's notes on each student, and report tokens.
+- **Mentor tools 0.2.0:** `/frc-mentor-tools:usage-report` reads the server's export and reports topics, what to teach next, mentor mistakes as draft eval cases, safety counts and cost.
+- **Tests:** server unit tests (26), an end-to-end run against fake Claude and GitHub services (41 checks), extension unit tests (9), and an integration test inside VS Code (20 checks).
+
 ## 0.7.0 (2026-10-21)
 
 - **Browser links for teaching pages:** the mentor can now use the Artifact tool. After it saves an `.html` or `.md` page in `ai-sandbox/`, it offers a link to open the page in the browser, and publishes only if the student says yes. The page is private to the student's claude.ai account until they share it. The local file stays the main copy, so nothing changes where the tool isn't available.

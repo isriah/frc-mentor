@@ -1,8 +1,19 @@
 # Eval run output (reports, transcripts); regenerated on every run
 plugins/frc-mentor/evals/results/
 
-# Teaching digests are for mentors only; keep them out of the shared repo
+# Teaching digests and usage reports are for mentors only; keep them out of the shared repo
 digests/
+reports/
+
+# FRC Mentor server and extension: dependencies, build output, local state, secrets
+node_modules/
+server/src/generated/
+server/.wrangler/
+server/.dev.vars
+server/.env
+vscode-extension/dist/
+vscode-extension/*.vsix
+vscode-extension/.vscode-test/
 
 # Personal Claude Code settings
 .claude/settings.local.json

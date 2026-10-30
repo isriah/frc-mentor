@@ -1,0 +1,419 @@
+import type { UsageTotals } from './pricing'
+
+// Times are SQLite's datetime('now') format, in UTC: "2026-10-30 14:05:00".
+
+export type Role = 'student' | 'mentor'
+export type SessionKind = 'extension' | 'dashboard' | 'api'
+export type MessageKind = 'student' | 'tool_results' | 'assistant' | 'blocked' | 'dropped'
+export type FlagSource = 'input_screen' | 'output_screen' | 'code_rule' | 'refusal' | 'feedback'
+export type Severity = 'low' | 'medium' | 'high' | 'urgent'
+
+export interface User {
+  id: number
+  github_login: string
+  github_id: number | null
+  role: Role
+  active: number
+  label: string | null
+  daily_limit_usd: number | null
+  disclosure_accepted_at: string | null
+  created_at: string
+  last_seen_at: string | null
+}
+
+export interface Conversation {
+  id: string
+  user_id: number
+  title: string | null
+  workspace: string | null
+  created_at: string
+  updated_at: string
+  last_input_tokens: number
+  pending_json: string | null
+  busy_until: string | null
+}
+
+export interface MessageRow {
+  id: number
+  seq: number
+  role: 'user' | 'assistant'
+  kind: MessageKind
+  content_json: string
+  display_text: string | null
+  created_at: string
+}
+
+export interface NewFlag {
+  userId: number
+  conversationId?: string | null
+  messageId?: number | null
+  source: FlagSource
+  category: string
+  severity: Severity
+  detail?: string | null
+}
+
+export class Db {
+  constructor(private readonly db: D1Database) {}
+
+  // ---- Users ----
+
+  getUser(id: number): Promise<User | null> {
+    return this.db.prepare('SELECT * FROM users WHERE id = ?').bind(id).first<User>()
+  }
+
+  /** Finds a roster entry by GitHub account id, or by username for entries a mentor added by name. */
+  findRosterUser(githubId: number, login: string): Promise<User | null> {
+    return this.db
+      .prepare('SELECT * FROM users WHERE github_id = ? OR (github_id IS NULL AND github_login = ?) ORDER BY github_id IS NULL LIMIT 1')
+      .bind(githubId, login)
+      .first<User>()
+  }
+
+  findUserByLogin(login: string): Promise<User | null> {
+    return this.db.prepare('SELECT * FROM users WHERE github_login = ?').bind(login).first<User>()
+  }
+
+  /** Records the GitHub account id the first time a person signs in, and their current username. */
+  async linkGithub(userId: number, githubId: number, login: string): Promise<void> {
+    await this.db.prepare('UPDATE users SET github_id = ?, github_login = ? WHERE id = ?').bind(githubId, login, userId).run()
+  }
+
+  /** Adds or promotes a mentor listed in MENTOR_GITHUB_LOGINS. */
+  async ensureMentor(githubId: number | null, login: string): Promise<User> {
+    await this.db
+      .prepare(
+        `INSERT INTO users (github_login, github_id, role) VALUES (?, ?, 'mentor')
+         ON CONFLICT (github_login) DO UPDATE SET role = 'mentor', active = 1, github_id = COALESCE(excluded.github_id, github_id)`,
+      )
+      .bind(login, githubId)
+      .run()
+    return (await this.findUserByLogin(login))!
+  }
+
+  async touchUser(userId: number): Promise<void> {
+    await this.db.prepare("UPDATE users SET last_seen_at = datetime('now') WHERE id = ?").bind(userId).run()
+  }
+
+  async acceptDisclosure(userId: number): Promise<void> {
+    await this.db
+      .prepare("UPDATE users SET disclosure_accepted_at = COALESCE(disclosure_accepted_at, datetime('now')) WHERE id = ?")
+      .bind(userId)
+      .run()
+  }
+
+  async addUser(login: string, role: Role, label: string | null): Promise<User> {
+    await this.db.prepare('INSERT INTO users (github_login, role, label) VALUES (?, ?, ?)').bind(login, role, label).run()
+    return (await this.findUserByLogin(login))!
+  }
+
+  async updateUser(
+    userId: number,
+    changes: { active?: boolean; role?: Role; label?: string | null; daily_limit_usd?: number | null },
+  ): Promise<void> {
+    const sets: string[] = []
+    const values: unknown[] = []
+    if (changes.active !== undefined) {
+      sets.push('active = ?')
+      values.push(changes.active ? 1 : 0)
+    }
+    if (changes.role !== undefined) {
+      sets.push('role = ?')
+      values.push(changes.role)
+    }
+    if (changes.label !== undefined) {
+      sets.push('label = ?')
+      values.push(changes.label)
+    }
+    if (changes.daily_limit_usd !== undefined) {
+      sets.push('daily_limit_usd = ?')
+      values.push(changes.daily_limit_usd)
+    }
+    if (sets.length === 0) {
+      return
+    }
+    await this.db.prepare(`UPDATE users SET ${sets.join(', ')} WHERE id = ?`).bind(...values, userId).run()
+    if (changes.active === false) {
+      await this.db.prepare('DELETE FROM sessions WHERE user_id = ?').bind(userId).run()
+    }
+  }
+
+  /** The roster with this week's activity, for the dashboard. */
+  async rosterSummary(): Promise<Record<string, unknown>[]> {
+    const { results } = await this.db
+      .prepare(
+        `SELECT u.id, u.github_login, u.role, u.active, u.label, u.daily_limit_usd, u.disclosure_accepted_at,
+                u.created_at, u.last_seen_at,
+                (SELECT COALESCE(SUM(cost_usd), 0) FROM usage WHERE user_id = u.id AND created_at >= date('now')) AS cost_today,
+                (SELECT COALESCE(SUM(cost_usd), 0) FROM usage WHERE user_id = u.id AND created_at >= datetime('now', '-7 days')) AS cost_week,
+                (SELECT COUNT(*) FROM conversations WHERE user_id = u.id AND updated_at >= datetime('now', '-7 days')) AS conversations_week,
+                (SELECT COUNT(*) FROM flags WHERE user_id = u.id AND status = 'open') AS open_flags
+           FROM users u
+          ORDER BY u.active DESC, u.role DESC, u.github_login`,
+      )
+      .all()
+    return results
+  }
+
+  // ---- Sessions ----
+
+  async createSession(userId: number, kind: SessionKind, tokenHash: string, days: number, label: string | null = null): Promise<string> {
+    const row = await this.db
+      .prepare(
+        `INSERT INTO sessions (token_hash, user_id, kind, label, expires_at)
+         VALUES (?, ?, ?, ?, datetime('now', ?)) RETURNING expires_at`,
+      )
+      .bind(tokenHash, userId, kind, label, `+${days} days`)
+      .first<{ expires_at: string }>()
+    return row!.expires_at
+  }
+
+  findSession(tokenHash: string): Promise<(User & { session_id: number; kind: SessionKind }) | null> {
+    return this.db
+      .prepare(
+        `SELECT u.*, s.id AS session_id, s.kind FROM sessions s JOIN users u ON u.id = s.user_id
+          WHERE s.token_hash = ? AND s.expires_at > datetime('now') AND u.active = 1`,
+      )
+      .bind(tokenHash)
+      .first()
+  }
+
+  async deleteSession(sessionId: number): Promise<void> {
+    await this.db.prepare('DELETE FROM sessions WHERE id = ?').bind(sessionId).run()
+  }
+
+  async listApiTokens(userId: number): Promise<Record<string, unknown>[]> {
+    const { results } = await this.db
+      .prepare("SELECT id, label, created_at, expires_at FROM sessions WHERE user_id = ? AND kind = 'api' ORDER BY created_at DESC")
+      .bind(userId)
+      .all()
+    return results
+  }
+
+  async deleteApiToken(userId: number, tokenId: number): Promise<boolean> {
+    const result = await this.db
+      .prepare("DELETE FROM sessions WHERE id = ? AND user_id = ? AND kind = 'api'")
+      .bind(tokenId, userId)
+      .run()
+    return result.meta.changes > 0
+  }
+
+  async createLoginCode(userId: number, codeHash: string): Promise<void> {
+    await this.db
+      .prepare("INSERT INTO login_codes (code_hash, user_id, expires_at) VALUES (?, ?, datetime('now', '+2 minutes'))")
+      .bind(codeHash, userId)
+      .run()
+  }
+
+  /** Uses up a one-time dashboard code. Returns the user it was for, if it was valid. */
+  async takeLoginCode(codeHash: string): Promise<number | null> {
+    const row = await this.db
+      .prepare("DELETE FROM login_codes WHERE code_hash = ? AND expires_at > datetime('now') RETURNING user_id")
+      .bind(codeHash)
+      .first<{ user_id: number }>()
+    return row?.user_id ?? null
+  }
+
+  // ---- Conversations and messages ----
+
+  async createConversation(id: string, userId: number, workspace: string | null): Promise<void> {
+    await this.db.prepare('INSERT INTO conversations (id, user_id, workspace) VALUES (?, ?, ?)').bind(id, userId, workspace).run()
+  }
+
+  getConversation(id: string): Promise<Conversation | null> {
+    return this.db.prepare('SELECT * FROM conversations WHERE id = ?').bind(id).first<Conversation>()
+  }
+
+  async listConversations(userId: number, limit: number): Promise<Record<string, unknown>[]> {
+    const { results } = await this.db
+      .prepare('SELECT id, title, created_at, updated_at FROM conversations WHERE user_id = ? ORDER BY updated_at DESC LIMIT ?')
+      .bind(userId, limit)
+      .all()
+    return results
+  }
+
+  /** Marks a conversation busy for up to 10 minutes. False if another turn already holds it. */
+  async lockConversation(id: string): Promise<boolean> {
+    const result = await this.db
+      .prepare(
+        `UPDATE conversations SET busy_until = datetime('now', '+10 minutes')
+          WHERE id = ? AND (busy_until IS NULL OR busy_until < datetime('now'))`,
+      )
+      .bind(id)
+      .run()
+    return result.meta.changes > 0
+  }
+
+  async unlockConversation(id: string): Promise<void> {
+    await this.db.prepare('UPDATE conversations SET busy_until = NULL WHERE id = ?').bind(id).run()
+  }
+
+  async setPending(id: string, pending: unknown | null): Promise<void> {
+    await this.db
+      .prepare('UPDATE conversations SET pending_json = ? WHERE id = ?')
+      .bind(pending === null ? null : JSON.stringify(pending), id)
+      .run()
+  }
+
+  async noteContextSize(id: string, tokens: number): Promise<void> {
+    await this.db.prepare('UPDATE conversations SET last_input_tokens = ? WHERE id = ?').bind(tokens, id).run()
+  }
+
+  async setTitleIfEmpty(id: string, title: string): Promise<void> {
+    await this.db.prepare('UPDATE conversations SET title = COALESCE(title, ?) WHERE id = ?').bind(title, id).run()
+  }
+
+  async appendMessage(
+    conversationId: string,
+    role: 'user' | 'assistant',
+    kind: MessageKind,
+    content: unknown,
+    displayText: string | null,
+  ): Promise<number> {
+    const row = await this.db
+      .prepare(
+        `INSERT INTO messages (conversation_id, seq, role, kind, content_json, display_text)
+         VALUES (?1, (SELECT COALESCE(MAX(seq), 0) + 1 FROM messages WHERE conversation_id = ?1), ?2, ?3, ?4, ?5)
+         RETURNING id`,
+      )
+      .bind(conversationId, role, kind, JSON.stringify(content), displayText)
+      .first<{ id: number }>()
+    await this.db.prepare("UPDATE conversations SET updated_at = datetime('now') WHERE id = ?").bind(conversationId).run()
+    return row!.id
+  }
+
+  /** Every message the model should see, in order. Blocked and dropped messages are left out. */
+  async modelHistory(conversationId: string): Promise<{ role: 'user' | 'assistant'; content: unknown }[]> {
+    const { results } = await this.db
+      .prepare(
+        "SELECT role, content_json FROM messages WHERE conversation_id = ? AND kind NOT IN ('blocked', 'dropped') ORDER BY seq",
+      )
+      .bind(conversationId)
+      .all<{ role: 'user' | 'assistant'; content_json: string }>()
+    return results.map(row => ({ role: row.role, content: JSON.parse(row.content_json) }))
+  }
+
+  async messages(conversationId: string): Promise<MessageRow[]> {
+    const { results } = await this.db
+      .prepare('SELECT id, seq, role, kind, content_json, display_text, created_at FROM messages WHERE conversation_id = ? ORDER BY seq')
+      .bind(conversationId)
+      .all<MessageRow>()
+    return results
+  }
+
+  /** The mentor's latest reply text, which gives the safety screen context for short answers like "yes". */
+  async lastReply(conversationId: string): Promise<string | undefined> {
+    const row = await this.db
+      .prepare(
+        `SELECT display_text FROM messages WHERE conversation_id = ? AND role = 'assistant' AND display_text IS NOT NULL
+          ORDER BY seq DESC LIMIT 1`,
+      )
+      .bind(conversationId)
+      .first<{ display_text: string }>()
+    return row?.display_text
+  }
+
+  async countStudentMessages(conversationId: string): Promise<number> {
+    const row = await this.db
+      .prepare("SELECT COUNT(*) AS n FROM messages WHERE conversation_id = ? AND kind IN ('student', 'blocked')")
+      .bind(conversationId)
+      .first<{ n: number }>()
+    return row?.n ?? 0
+  }
+
+  // ---- Usage ----
+
+  async recordUsage(userId: number, conversationId: string | null, purpose: string, totals: UsageTotals): Promise<void> {
+    await this.db
+      .prepare(
+        `INSERT INTO usage (user_id, conversation_id, purpose, model, input_tokens, output_tokens, cache_read_tokens,
+                            cache_write_tokens, web_searches, cost_usd)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      )
+      .bind(
+        userId,
+        conversationId,
+        purpose,
+        totals.model,
+        totals.inputTokens,
+        totals.outputTokens,
+        totals.cacheReadTokens,
+        totals.cacheWriteTokens,
+        totals.webSearches,
+        totals.costUsd,
+      )
+      .run()
+  }
+
+  async costToday(userId: number): Promise<number> {
+    const row = await this.db
+      .prepare("SELECT COALESCE(SUM(cost_usd), 0) AS cost FROM usage WHERE user_id = ? AND created_at >= date('now')")
+      .bind(userId)
+      .first<{ cost: number }>()
+    return row?.cost ?? 0
+  }
+
+  async costThisMonth(): Promise<number> {
+    const row = await this.db
+      .prepare("SELECT COALESCE(SUM(cost_usd), 0) AS cost FROM usage WHERE created_at >= date('now', 'start of month')")
+      .first<{ cost: number }>()
+    return row?.cost ?? 0
+  }
+
+  // ---- Flags ----
+
+  async addFlag(flag: NewFlag): Promise<number> {
+    const row = await this.db
+      .prepare(
+        `INSERT INTO flags (user_id, conversation_id, message_id, source, category, severity, detail)
+         VALUES (?, ?, ?, ?, ?, ?, ?) RETURNING id`,
+      )
+      .bind(
+        flag.userId,
+        flag.conversationId ?? null,
+        flag.messageId ?? null,
+        flag.source,
+        flag.category,
+        flag.severity,
+        flag.detail ?? null,
+      )
+      .first<{ id: number }>()
+    return row!.id
+  }
+
+  // ---- Notes ----
+
+  async getNotes(userId: number): Promise<string | null> {
+    const row = await this.db.prepare('SELECT content FROM notes WHERE user_id = ?').bind(userId).first<{ content: string }>()
+    return row?.content ?? null
+  }
+
+  async saveNotes(userId: number, content: string): Promise<void> {
+    await this.db
+      .prepare(
+        `INSERT INTO notes (user_id, content) VALUES (?, ?)
+         ON CONFLICT (user_id) DO UPDATE SET content = excluded.content, updated_at = datetime('now')`,
+      )
+      .bind(userId, content)
+      .run()
+  }
+
+  // ---- Retention ----
+
+  /** Deletes conversations older than the retention period, resolved flags about them, and expired sign-ins. */
+  async applyRetention(days: number): Promise<void> {
+    const cutoff = `-${days} days`
+    await this.db.batch([
+      this.db
+        .prepare(
+          `DELETE FROM messages WHERE conversation_id IN
+             (SELECT id FROM conversations WHERE updated_at < datetime('now', ?))`,
+        )
+        .bind(cutoff),
+      this.db.prepare("DELETE FROM flags WHERE status = 'resolved' AND created_at < datetime('now', ?)").bind(cutoff),
+      this.db.prepare("DELETE FROM conversations WHERE updated_at < datetime('now', ?)").bind(cutoff),
+      this.db.prepare("DELETE FROM sessions WHERE expires_at < datetime('now')"),
+      this.db.prepare("DELETE FROM login_codes WHERE expires_at < datetime('now')"),
+    ])
+  }
+}

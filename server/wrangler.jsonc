@@ -1,0 +1,35 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "frc-mentor",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-08-01",
+  "compatibility_flags": ["nodejs_compat"],
+  "observability": { "enabled": true },
+  // Deletes conversations older than RETENTION_DAYS, plus expired sign-ins, once a day.
+  "triggers": { "crons": ["17 7 * * *"] },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "frc-mentor",
+      // Replace with the id `wrangler d1 create frc-mentor` prints. Local dev works without it.
+      "database_id": "00000000-0000-0000-0000-000000000000",
+      "migrations_dir": "migrations"
+    }
+  ],
+  "vars": {
+    // GitHub usernames that are always mentors (comma-separated). Mentors add students in the dashboard.
+    "MENTOR_GITHUB_LOGINS": "",
+    "MENTOR_MODEL": "claude-opus-5-5",
+    "MENTOR_EFFORT": "medium",
+    "SCREEN_MODEL": "claude-haiku-5-5",
+    // Spending limits, in US dollars, estimated from token counts. Days and months are UTC.
+    "DAILY_LIMIT_USD": "2",
+    "MONTHLY_LIMIT_USD": "100",
+    // A conversation stops taking messages past this many input tokens; the student starts a new one.
+    "MAX_CONTEXT_TOKENS": "250000",
+    "RETENTION_DAYS": "365"
+  }
+  // Secrets (set with `wrangler secret put NAME`, or in .dev.vars for local dev):
+  //   ANTHROPIC_API_KEY  the Claude API key
+  //   ALERT_WEBHOOK_URL  optional Discord webhook for urgent flags
+}

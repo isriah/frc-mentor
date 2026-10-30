@@ -1,0 +1,72 @@
+import type Anthropic from '@anthropic-ai/sdk'
+import { describe, expect, it, vi } from 'vitest'
+import { checkClientToolInput, planToolCalls, runServerTool, TOOLS } from '../src/tools'
+
+type Block = Anthropic.Beta.Messages.BetaContentBlock
+
+function toolUse(id: string, name: string, input: Record<string, unknown>): Block {
+  return { type: 'tool_use', id, name, input } as Block
+}
+
+describe('tool list', () => {
+  it('has unique names', () => {
+    const names = TOOLS.map(tool => ('name' in tool ? tool.name : ''))
+    expect(new Set(names).size).toBe(names.length)
+  })
+})
+
+describe('planToolCalls', () => {
+  it('splits server tools from extension tools and rejects bad input', () => {
+    const plan = planToolCalls([
+      { type: 'text', text: 'Let me look.', citations: null } as Block,
+      toolUse('a', 'read_file', { path: 'src/Robot.java' }),
+      toolUse('b', 'load_skill', { name: 'ref-season' }),
+      toolUse('c', 'write_sandbox_file', { file_name: '../Robot.java', content: 'x' }),
+      toolUse('d', 'run_shell', { command: 'rm -rf /' }),
+    ])
+    expect(plan.clientCalls.map(call => call.id)).toEqual(['a'])
+    expect(plan.serverCalls.map(call => call.id)).toEqual(['b'])
+    expect(plan.rejected.map(result => result.tool_use_id)).toEqual(['c', 'd'])
+    expect(plan.rejected.every(result => result.is_error)).toBe(true)
+  })
+})
+
+describe('checkClientToolInput', () => {
+  it('allows only plain teaching file names in the sandbox', () => {
+    expect(checkClientToolInput('write_sandbox_file', { file_name: 'pid-demo.html', content: '<p>hi</p>' })).toBeUndefined()
+    expect(checkClientToolInput('write_sandbox_file', { file_name: 'Elevator.java', content: '' })).toBeDefined()
+    expect(checkClientToolInput('write_sandbox_file', { file_name: 'sub/demo.html', content: '' })).toBeDefined()
+    expect(checkClientToolInput('write_sandbox_file', { file_name: '.gitignore', content: '*' })).toBeDefined()
+  })
+
+  it('checks regular expressions before the extension runs them', () => {
+    expect(checkClientToolInput('search_code', { pattern: 'set\\(' })).toBeUndefined()
+    expect(checkClientToolInput('search_code', { pattern: '(' })).toContain("isn't a valid regular expression")
+  })
+})
+
+describe('runServerTool', () => {
+  const deps = { saveNotes: vi.fn(async () => {}), fileFeedback: vi.fn(async () => 42) }
+
+  it('loads a skill', async () => {
+    const result = await runServerTool(toolUse('x', 'load_skill', { name: 'ref-style-guide' }) as Anthropic.Beta.Messages.BetaToolUseBlock, deps)
+    expect(result.is_error).toBeFalsy()
+    expect(String(result.content)).toContain('style')
+  })
+
+  it('saves notes and refuses notes that are too long', async () => {
+    await runServerTool(toolUse('x', 'update_notes', { notes: '- learned commands' }) as Anthropic.Beta.Messages.BetaToolUseBlock, deps)
+    expect(deps.saveNotes).toHaveBeenCalledWith('- learned commands')
+    const long = await runServerTool(toolUse('y', 'update_notes', { notes: 'x'.repeat(7000) }) as Anthropic.Beta.Messages.BetaToolUseBlock, deps)
+    expect(long.is_error).toBe(true)
+  })
+
+  it('files feedback to the review queue', async () => {
+    const result = await runServerTool(
+      toolUse('z', 'file_feedback', { title: 'Bad link', body: 'The link 404s.' }) as Anthropic.Beta.Messages.BetaToolUseBlock,
+      deps,
+    )
+    expect(deps.fileFeedback).toHaveBeenCalledWith('Bad link', 'The link 404s.')
+    expect(String(result.content)).toContain('report #42')
+  })
+})

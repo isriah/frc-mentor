@@ -1,0 +1,645 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FRC Mentor dashboard</title>
+<style>
+  :root {
+    color-scheme: light;
+    --page: #f9f9f7;
+    --surface: #fcfcfb;
+    --ink: #0b0b0b;
+    --ink-2: #52514e;
+    --muted: #898781;
+    --grid: #e1e0d9;
+    --baseline: #c3c2b7;
+    --border: rgba(11, 11, 11, 0.10);
+    --wash: rgba(11, 11, 11, 0.04);
+    --accent: #2a78d6;
+    --accent-ink: #1c5cab;
+    --series-1: #2a78d6;
+    --good: #0ca30c;
+    --warning: #fab219;
+    --serious: #ec835a;
+    --critical: #d03b3b;
+    --student-bubble: #eef4fc;
+    --blocked-bubble: #fdf0ec;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:where(:not([data-theme="light"])) {
+      color-scheme: dark;
+      --page: #0d0d0d;
+      --surface: #1a1a19;
+      --ink: #f0efec;
+      --ink-2: #c3c2b7;
+      --muted: #898781;
+      --grid: #2c2c2a;
+      --baseline: #383835;
+      --border: rgba(255, 255, 255, 0.10);
+      --wash: rgba(255, 255, 255, 0.05);
+      --accent: #3987e5;
+      --accent-ink: #86b6ef;
+      --series-1: #3987e5;
+      --student-bubble: #16263a;
+      --blocked-bubble: #3a2219;
+    }
+  }
+  :root[data-theme="dark"] {
+    color-scheme: dark;
+    --page: #0d0d0d;
+    --surface: #1a1a19;
+    --ink: #f0efec;
+    --ink-2: #c3c2b7;
+    --muted: #898781;
+    --grid: #2c2c2a;
+    --baseline: #383835;
+    --border: rgba(255, 255, 255, 0.10);
+    --wash: rgba(255, 255, 255, 0.05);
+    --accent: #3987e5;
+    --accent-ink: #86b6ef;
+    --series-1: #3987e5;
+    --student-bubble: #16263a;
+    --blocked-bubble: #3a2219;
+  }
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  body {
+    margin: 0;
+    background: var(--page);
+    color: var(--ink);
+    font: 14px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif;
+  }
+  header {
+    display: flex; align-items: center; gap: 16px; flex-wrap: wrap;
+    padding: 12px 16px; background: var(--surface); border-bottom: 1px solid var(--border);
+    position: sticky; top: 0; z-index: 5;
+  }
+  header h1 { font-size: 16px; margin: 0; font-weight: 600; }
+  nav { display: flex; gap: 4px; flex-wrap: wrap; }
+  nav button { border: 0; background: none; color: var(--ink-2); padding: 6px 10px; border-radius: 6px; font: inherit; cursor: pointer; }
+  nav button[aria-current="page"] { background: var(--wash); color: var(--ink); font-weight: 600; }
+  nav .count { display: inline-block; min-width: 18px; padding: 0 5px; margin-left: 4px; border-radius: 9px; background: var(--critical); color: #fff; font-size: 12px; text-align: center; }
+  .who { margin-left: auto; color: var(--muted); display: flex; gap: 8px; align-items: center; }
+  main { max-width: 1180px; margin: 0 auto; padding: 16px; }
+  h2 { font-size: 15px; margin: 24px 0 8px; font-weight: 600; }
+  h2:first-child { margin-top: 0; }
+  .card { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 16px; }
+  .note { color: var(--muted); font-size: 13px; }
+  .toolbar { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-bottom: 12px; }
+  .seg { display: inline-flex; border: 1px solid var(--border); border-radius: 8px; overflow: hidden; }
+  .seg button { border: 0; background: var(--surface); color: var(--ink-2); padding: 5px 10px; font: inherit; cursor: pointer; }
+  .seg button + button { border-left: 1px solid var(--border); }
+  .seg button[aria-pressed="true"] { background: var(--wash); color: var(--ink); font-weight: 600; }
+  button.btn, select, input[type="text"], input[type="number"], textarea {
+    font: inherit; color: var(--ink); background: var(--surface);
+    border: 1px solid var(--border); border-radius: 6px; padding: 5px 9px;
+  }
+  button.btn { cursor: pointer; }
+  button.btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+  button.btn:disabled { opacity: 0.5; cursor: default; }
+  button.link { border: 0; background: none; color: var(--accent-ink); padding: 0; font: inherit; cursor: pointer; text-decoration: underline; }
+  .tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; }
+  .tile .label { color: var(--ink-2); font-size: 13px; }
+  .tile .value { font-size: 26px; font-weight: 600; margin-top: 2px; }
+  .tile .sub { color: var(--muted); font-size: 12px; }
+  .meter { height: 6px; border-radius: 3px; background: var(--grid); margin-top: 8px; overflow: hidden; }
+  .meter > span { display: block; height: 100%; border-radius: 3px; background: var(--accent); }
+  .meter.warn > span { background: var(--warning); }
+  .meter.over > span { background: var(--critical); }
+  .chart-wrap { position: relative; }
+  .chart svg { display: block; width: 100%; height: 220px; overflow: visible; }
+  .chart .grid line { stroke: var(--grid); stroke-width: 1; }
+  .chart .baseline { stroke: var(--baseline); stroke-width: 1; }
+  .chart text { fill: var(--muted); font-size: 11px; font-variant-numeric: tabular-nums; }
+  .chart .bar { fill: var(--series-1); }
+  .chart .hit { fill: transparent; cursor: default; }
+  .chart .hit:hover + .bar, .chart .bar.active { opacity: 0.8; }
+  .tooltip {
+    position: absolute; pointer-events: none; background: var(--surface); color: var(--ink);
+    border: 1px solid var(--border); border-radius: 8px; padding: 6px 10px; font-size: 12px;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.12); white-space: nowrap; transform: translate(-50%, -100%); display: none;
+  }
+  .tooltip strong { font-variant-numeric: tabular-nums; }
+  .table-wrap { overflow-x: auto; }
+  table { border-collapse: collapse; width: 100%; }
+  th, td { text-align: left; padding: 7px 10px; border-bottom: 1px solid var(--grid); vertical-align: top; }
+  th { color: var(--ink-2); font-weight: 600; font-size: 12px; white-space: nowrap; }
+  td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  tr.clickable { cursor: pointer; }
+  tr.clickable:hover td { background: var(--wash); }
+  tr.inactive td { color: var(--muted); }
+  .badge { display: inline-flex; align-items: center; gap: 5px; font-size: 12px; font-weight: 600; white-space: nowrap; }
+  .badge .dot { width: 9px; height: 9px; border-radius: 50%; display: inline-block; }
+  .sev-urgent .dot { background: var(--critical); }
+  .sev-high .dot { background: var(--serious); }
+  .sev-medium .dot { background: var(--warning); }
+  .sev-low .dot { background: var(--baseline); }
+  .pill { display: inline-block; font-size: 12px; padding: 1px 8px; border-radius: 10px; background: var(--wash); color: var(--ink-2); white-space: nowrap; }
+  .flag { display: grid; gap: 6px; padding: 14px 16px; }
+  .flag + .flag { border-top: 1px solid var(--grid); }
+  .flag .meta { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; color: var(--muted); font-size: 13px; }
+  .flag .detail { white-space: pre-wrap; }
+  .quote { border-left: 3px solid var(--grid); padding: 2px 10px; color: var(--ink-2); white-space: pre-wrap; overflow-wrap: anywhere; }
+  .flag .actions { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+  .flag .actions input { flex: 1 1 220px; }
+  .split { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; }
+  @media (min-width: 980px) {
+    .split.open { grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); }
+    /* Beside an open transcript, the list keeps only when, who and what. */
+    .split.open th:nth-child(n+4), .split.open td:nth-child(n+4) { display: none; }
+  }
+  tr[aria-selected="true"] td { background: var(--wash); }
+  .transcript { display: grid; gap: 10px; }
+  .msg { padding: 10px 12px; border-radius: 10px; white-space: pre-wrap; overflow-wrap: anywhere; }
+  .msg.student { background: var(--student-bubble); }
+  .msg.blocked { background: var(--blocked-bubble); }
+  .msg.mentor { background: var(--surface); border: 1px solid var(--border); }
+  .msg .who { margin: 0 0 4px; font-size: 12px; color: var(--muted); display: flex; gap: 8px; }
+  .tools { color: var(--muted); font-size: 12px; padding-left: 12px; }
+  .notes { white-space: pre-wrap; background: var(--wash); border-radius: 8px; padding: 10px 12px; }
+  form.inline { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+  .error { color: var(--critical); }
+  .empty { color: var(--muted); padding: 24px 0; text-align: center; }
+  .secret { font-family: ui-monospace, Consolas, monospace; background: var(--wash); padding: 8px 10px; border-radius: 6px; overflow-wrap: anywhere; }
+  .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+</style>
+</head>
+<body>
+<header>
+  <h1>FRC Mentor</h1>
+  <nav aria-label="Sections">
+    <button data-tab="overview">Overview</button>
+    <button data-tab="flags">Flags <span class="count" id="flag-count" hidden></span></button>
+    <button data-tab="conversations">Conversations</button>
+    <button data-tab="roster">Roster</button>
+    <button data-tab="reports">Reports</button>
+  </nav>
+  <div class="who"><span id="me"></span><button class="link" id="sign-out">Sign out</button></div>
+</header>
+<main id="main" aria-live="polite"></main>
+<div class="tooltip" id="tooltip" role="status"></div>
+
+<script>
+'use strict'
+
+// ---- Helpers ----
+
+const main = document.getElementById('main')
+
+/** Builds an element. Text always goes in as text, never as HTML. */
+function h(tag, attrs, ...children) {
+  const el = document.createElement(tag)
+  for (const [key, value] of Object.entries(attrs || {})) {
+    if (value === undefined || value === null || value === false) continue
+    if (key.startsWith('on')) el.addEventListener(key.slice(2), value)
+    else if (key === 'class') el.className = value
+    else el.setAttribute(key, value === true ? '' : value)
+  }
+  for (const child of children.flat()) {
+    if (child === null || child === undefined || child === false) continue
+    el.append(child instanceof Node ? child : String(child))
+  }
+  return el
+}
+
+const SVG = 'http://www.w3.org/2000/svg'
+function s(tag, attrs) {
+  const el = document.createElementNS(SVG, tag)
+  for (const [key, value] of Object.entries(attrs || {})) el.setAttribute(key, value)
+  return el
+}
+
+async function api(path, options = {}) {
+  const response = await fetch('/admin/api' + path, {
+    ...options,
+    headers: { 'content-type': 'application/json', 'x-frc-mentor': '1', ...(options.headers || {}) },
+    credentials: 'same-origin',
+  })
+  if (response.status === 401) {
+    location.reload()
+    throw new Error('Signed out')
+  }
+  const body = await response.json().catch(() => ({}))
+  if (!response.ok) throw new Error(body.message || `Request failed (${response.status})`)
+  return body
+}
+
+const money = value => {
+  const n = Number(value || 0)
+  if (n > 0 && n < 0.001) return '<$0.001'
+  return n >= 100 ? `$${Math.round(n)}` : n >= 1 ? `$${n.toFixed(2)}` : `$${n.toFixed(n === 0 ? 0 : 3)}`
+}
+const count = value => {
+  const n = Number(value || 0)
+  return n >= 1e6 ? `${(n / 1e6).toFixed(1)}M` : n >= 1e4 ? `${Math.round(n / 1e3)}K` : n >= 1e3 ? `${(n / 1e3).toFixed(1)}K` : String(n)
+}
+// SQLite times are UTC without a zone marker.
+const parseTime = text => new Date(text.includes('T') ? text : text.replace(' ', 'T') + 'Z')
+const when = text => {
+  if (!text) return 'never'
+  const date = parseTime(text)
+  const minutes = (Date.now() - date) / 60000
+  if (minutes < 1) return 'just now'
+  if (minutes < 60) return `${Math.round(minutes)} min ago`
+  if (minutes < 60 * 24) return `${Math.round(minutes / 60)} h ago`
+  return date.toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: date.getFullYear() === new Date().getFullYear() ? undefined : 'numeric' })
+}
+const fullTime = text => (text ? parseTime(text).toLocaleString() : '')
+
+const SEVERITY_LABEL = { urgent: 'Urgent', high: 'High', medium: 'Medium', low: 'Low' }
+const SEVERITY_ICON = { urgent: '!!', high: '!', medium: '•', low: '·' }
+function severityBadge(severity) {
+  return h('span', { class: `badge sev-${severity}`, title: `${SEVERITY_LABEL[severity]} severity` },
+    h('span', { class: 'dot', 'aria-hidden': 'true' }), `${SEVERITY_ICON[severity]} ${SEVERITY_LABEL[severity]}`)
+}
+const SOURCE_LABEL = {
+  input_screen: 'Student message',
+  output_screen: 'Mentor reply',
+  code_rule: 'Wrote code',
+  refusal: 'Refusal',
+  feedback: 'Student feedback',
+}
+const pretty = text => String(text || '').replace(/_/g, ' ')
+
+function showError(error) {
+  main.replaceChildren(h('p', { class: 'error' }, error.message || String(error)))
+}
+
+function table(headers, rows, options = {}) {
+  return h('div', { class: 'table-wrap' },
+    h('table', {},
+      h('thead', {}, h('tr', {}, headers.map(([label, numeric]) => h('th', { class: numeric ? 'num' : null, scope: 'col' }, label)))),
+      h('tbody', {}, rows.length ? rows : h('tr', {}, h('td', { colspan: headers.length, class: 'empty' }, options.empty || 'Nothing yet.')))))
+}
+
+// ---- State and navigation ----
+
+const state = { tab: 'overview', days: 30, flagStatus: 'open', flagSource: '', convDays: 30, convUser: '', convFlagged: false, openConversation: null, roster: [] }
+
+function setTab(tab, extra = {}) {
+  Object.assign(state, extra, { tab })
+  for (const button of document.querySelectorAll('nav button')) {
+    button.toggleAttribute('aria-current', button.dataset.tab === tab)
+    if (button.dataset.tab === tab) button.setAttribute('aria-current', 'page')
+  }
+  render()
+}
+
+async function render() {
+  main.replaceChildren(h('p', { class: 'note' }, 'Loading...'))
+  try {
+    if (state.tab === 'overview') await renderOverview()
+    else if (state.tab === 'flags') await renderFlags()
+    else if (state.tab === 'conversations') await renderConversations()
+    else if (state.tab === 'roster') await renderRoster()
+    else if (state.tab === 'reports') await renderReports()
+  } catch (error) {
+    showError(error)
+  }
+  refreshFlagCount()
+}
+
+async function refreshFlagCount() {
+  try {
+    const flags = await api('/flags?status=open')
+    const badge = document.getElementById('flag-count')
+    const serious = flags.filter(flag => flag.severity === 'urgent' || flag.severity === 'high').length
+    badge.hidden = serious === 0
+    badge.textContent = String(serious)
+    badge.title = `${serious} high or urgent flags open`
+  } catch {}
+}
+
+function daysControl(value, onChange) {
+  return h('div', { class: 'seg', role: 'group', 'aria-label': 'Time range' },
+    [7, 30, 90].map(n => h('button', { 'aria-pressed': String(value === n), onclick: () => onChange(n) }, `${n} days`)))
+}
+
+// ---- Overview ----
+
+function costChart(daily, days) {
+  // One bar per day, including days with no use.
+  const byDay = new Map(daily.map(row => [row.day, row]))
+  const rows = []
+  const today = new Date()
+  for (let i = days - 1; i >= 0; i--) {
+    const date = new Date(Date.UTC(today.getUTCFullYear(), today.getUTCMonth(), today.getUTCDate() - i))
+    const key = date.toISOString().slice(0, 10)
+    const row = byDay.get(key)
+    rows.push({ day: key, date, cost: row ? Number(row.cost) : 0, calls: row ? Number(row.mentor_calls) : 0 })
+  }
+  const width = 760, height = 220, left = 44, right = 8, top = 10, bottom = 26
+  const plotW = width - left - right, plotH = height - top - bottom
+  const max = Math.max(...rows.map(r => r.cost), 0.01)
+  const step = niceStep(max / 4)
+  const yMax = Math.ceil(max / step) * step
+  const svg = s('svg', { viewBox: `0 0 ${width} ${height}`, role: 'img', 'aria-label': `Estimated cost per day for the last ${days} days` })
+  const grid = s('g', { class: 'grid' })
+  for (let v = 0; v <= yMax + 1e-9; v += step) {
+    const y = top + plotH - (v / yMax) * plotH
+    if (v > 0) grid.append(s('line', { x1: left, x2: width - right, y1: y, y2: y }))
+    const label = s('text', { x: left - 6, y: y + 4, 'text-anchor': 'end' })
+    label.textContent = money(v)
+    svg.append(label)
+  }
+  svg.append(grid)
+  svg.append(s('line', { class: 'baseline', x1: left, x2: width - right, y1: top + plotH, y2: top + plotH }))
+  const band = plotW / rows.length
+  const barW = Math.min(24, Math.max(2, band - 2))
+  const tooltip = document.getElementById('tooltip')
+  const labelEvery = Math.ceil(rows.length / 8)
+  rows.forEach((row, i) => {
+    const x = left + i * band + (band - barW) / 2
+    const barH = (row.cost / yMax) * plotH
+    const y = top + plotH - barH
+    const hit = s('rect', { class: 'hit', x: left + i * band, y: top, width: band, height: plotH })
+    const r = Math.min(4, barW / 2, barH)
+    const bar = s('path', {
+      class: 'bar',
+      d: barH <= 0 ? '' : `M${x},${top + plotH} V${y + r} Q${x},${y} ${x + r},${y} H${x + barW - r} Q${x + barW},${y} ${x + barW},${y + r} V${top + plotH} Z`,
+    })
+    const label = row.date.toLocaleDateString(undefined, { month: 'short', day: 'numeric', timeZone: 'UTC' })
+    hit.addEventListener('mouseenter', event => {
+      bar.classList.add('active')
+      tooltip.replaceChildren(h('div', {}, label), h('div', {}, h('strong', {}, money(row.cost)), ` · ${row.calls} mentor calls`))
+      const box = svg.getBoundingClientRect()
+      const scale = box.width / width
+      tooltip.style.left = `${box.left + window.scrollX + (x + barW / 2) * scale}px`
+      tooltip.style.top = `${box.top + window.scrollY + (y - 6) * scale}px`
+      tooltip.style.display = 'block'
+    })
+    hit.addEventListener('mouseleave', () => {
+      bar.classList.remove('active')
+      tooltip.style.display = 'none'
+    })
+    svg.append(hit, bar)
+    // Counted back from today, so today always has a label and labels never crowd each other.
+    if ((rows.length - 1 - i) % labelEvery === 0) {
+      const tick = s('text', { x: left + i * band + band / 2, y: height - 8, 'text-anchor': 'middle' })
+      tick.textContent = label
+      svg.append(tick)
+    }
+  })
+  const dataTable = table([['Day'], ['Estimated cost', true], ['Mentor calls', true]],
+    rows.slice().reverse().filter(r => r.cost > 0).map(r => h('tr', {}, h('td', {}, r.day), h('td', { class: 'num' }, money(r.cost)), h('td', { class: 'num' }, r.calls))),
+    { empty: 'No usage in this period.' })
+  dataTable.hidden = true
+  const toggle = h('button', { class: 'link', onclick: () => {
+    dataTable.hidden = !dataTable.hidden
+    toggle.textContent = dataTable.hidden ? 'Show as table' : 'Hide table'
+  } }, 'Show as table')
+  return h('div', { class: 'card chart' },
+    h('div', { class: 'toolbar' }, h('strong', {}, 'Estimated cost per day'), h('span', { class: 'note' }, '(UTC days)'), h('span', { style: 'margin-left:auto' }, toggle)),
+    h('div', { class: 'chart-wrap' }, svg), dataTable)
+}
+
+function niceStep(raw) {
+  const power = Math.pow(10, Math.floor(Math.log10(raw)))
+  const scaled = raw / power
+  return (scaled <= 1 ? 1 : scaled <= 2 ? 2 : scaled <= 2.5 ? 2.5 : scaled <= 5 ? 5 : 10) * power
+}
+
+function tile(label, value, sub, meter) {
+  return h('div', { class: 'card tile' }, h('div', { class: 'label' }, label), h('div', { class: 'value' }, value),
+    sub ? h('div', { class: 'sub' }, sub) : null, meter || null)
+}
+
+function meter(used, limit) {
+  const ratio = limit > 0 ? used / limit : 0
+  return h('div', { class: `meter${ratio >= 1 ? ' over' : ratio >= 0.8 ? ' warn' : ''}`, role: 'meter', 'aria-valuemin': 0, 'aria-valuemax': limit, 'aria-valuenow': used.toFixed(2) },
+    h('span', { style: `width:${Math.min(100, ratio * 100).toFixed(1)}%` }))
+}
+
+async function renderOverview() {
+  const data = await api(`/overview?days=${state.days}`)
+  const t = data.totals
+  const purposeName = { mentor: 'Mentor replies', screen_input: 'Screening student messages', screen_output: 'Screening mentor replies' }
+  main.replaceChildren(
+    h('div', { class: 'toolbar' }, daysControl(state.days, n => { state.days = n; render() }),
+      h('span', { class: 'note' }, `Mentor model: ${data.models.mentor} (${data.models.effort} effort). Screening: ${data.models.screen}.`)),
+    h('div', { class: 'tiles' },
+      tile('Spent this month', money(t.cost_month), `of ${money(data.limits.monthlyUsd)} team limit`, meter(Number(t.cost_month), data.limits.monthlyUsd)),
+      tile('Spent today', money(t.cost_today), `default limit ${money(data.limits.dailyUsd)} per student`),
+      tile(`Spent in ${state.days} days`, money(t.cost_period)),
+      tile('Active students', count(t.active_students), `${count(t.conversations)} conversations`),
+      tile('Student messages', count(t.student_messages), `${count(t.blocked_messages)} blocked by the safety screen`),
+      tile('Open flags', count(t.open_flags), Number(t.serious_flags) ? `${t.serious_flags} high or urgent` : 'none high or urgent')),
+    h('h2', {}, 'Cost'),
+    costChart(data.daily, state.days),
+    h('h2', {}, 'Where the cost goes'),
+    h('div', { class: 'card' }, table(
+      [['Purpose'], ['Model'], ['Calls', true], ['Input', true], ['Cache reads', true], ['Cache writes', true], ['Output', true], ['Searches', true], ['Cost', true]],
+      data.byPurpose.map(row => h('tr', {},
+        h('td', {}, purposeName[row.purpose] || row.purpose), h('td', {}, row.model), h('td', { class: 'num' }, count(row.calls)),
+        h('td', { class: 'num' }, count(row.input_tokens)), h('td', { class: 'num' }, count(row.cache_read_tokens)),
+        h('td', { class: 'num' }, count(row.cache_write_tokens)), h('td', { class: 'num' }, count(row.output_tokens)),
+        h('td', { class: 'num' }, count(row.web_searches)), h('td', { class: 'num' }, money(row.cost)))),
+      { empty: 'No usage in this period.' })),
+    h('h2', {}, 'Most use'),
+    h('div', { class: 'card' }, table([['Student'], ['Note'], ['Conversations', true], ['Cost', true]],
+      data.topStudents.map(row => h('tr', { class: 'clickable', onclick: () => setTab('conversations', { convUser: String(row.id), openConversation: null }) },
+        h('td', {}, row.github_login), h('td', {}, row.label || ''), h('td', { class: 'num' }, row.conversations), h('td', { class: 'num' }, money(row.cost)))),
+      { empty: 'No usage in this period.' })),
+    h('p', { class: 'note' }, 'Costs are estimates from token counts and published prices. The Claude Console has the actual bill.'))
+}
+
+// ---- Flags ----
+
+async function renderFlags() {
+  const flags = await api(`/flags?status=${state.flagStatus}&source=${state.flagSource}`)
+  const sources = [['', 'All sources'], ...Object.entries(SOURCE_LABEL)]
+  const list = h('div', { class: 'card', style: 'padding:0' })
+  if (flags.length === 0) list.append(h('p', { class: 'empty' }, state.flagStatus === 'open' ? 'No open flags.' : 'No flags.'))
+  for (const flag of flags) list.append(flagItem(flag))
+  main.replaceChildren(
+    h('div', { class: 'toolbar' },
+      h('div', { class: 'seg', role: 'group', 'aria-label': 'Status' }, [['open', 'Open'], ['resolved', 'Resolved'], ['all', 'All']].map(([value, label]) =>
+        h('button', { 'aria-pressed': String(state.flagStatus === value), onclick: () => { state.flagStatus = value; render() } }, label))),
+      h('label', {}, h('span', { class: 'sr-only' }, 'Source'),
+        h('select', { onchange: event => { state.flagSource = event.target.value; render() } },
+          sources.map(([value, label]) => h('option', { value, selected: state.flagSource === value }, label))))),
+    list)
+}
+
+function flagItem(flag) {
+  const noteInput = h('input', { type: 'text', placeholder: 'What you did (optional)', 'aria-label': 'Resolution note' })
+  const resolve = async status => {
+    try {
+      await api(`/flags/${flag.id}`, { method: 'PATCH', body: JSON.stringify({ status, note: noteInput.value }) })
+      render()
+    } catch (error) { alert(error.message) }
+  }
+  return h('div', { class: 'flag' },
+    h('div', { class: 'meta' }, severityBadge(flag.severity), h('strong', { style: 'color:var(--ink)' }, pretty(flag.category)),
+      h('span', { class: 'pill' }, SOURCE_LABEL[flag.source] || flag.source), h('span', {}, flag.github_login),
+      h('span', { title: fullTime(flag.created_at) }, when(flag.created_at))),
+    flag.detail ? h('div', { class: 'detail' }, flag.detail) : null,
+    flag.message_text ? h('div', { class: 'quote' }, flag.message_text) : null,
+    flag.status === 'resolved'
+      ? h('div', { class: 'meta' }, `Resolved by ${flag.resolved_by_login || 'a mentor'} ${when(flag.resolved_at)}${flag.resolution_note ? `: ${flag.resolution_note}` : ''}`,
+          h('button', { class: 'link', onclick: () => resolve('open') }, 'Reopen'))
+      : h('div', { class: 'actions' }, noteInput, h('button', { class: 'btn', onclick: () => resolve('resolved') }, 'Resolve')),
+    flag.conversation_id ? h('div', {}, h('button', { class: 'link', onclick: () => setTab('conversations', { openConversation: flag.conversation_id, convUser: '', convFlagged: false }) },
+      `Open the conversation${flag.conversation_title ? `: ${flag.conversation_title}` : ''}`)) : null)
+}
+
+// ---- Conversations ----
+
+async function renderConversations() {
+  const [rows, roster] = await Promise.all([
+    api(`/conversations?days=${state.convDays}${state.convUser ? `&user=${state.convUser}` : ''}${state.convFlagged ? '&flagged=1' : ''}`),
+    api('/users'),
+  ])
+  const list = h('div', { class: 'card' }, table(
+    [['Updated'], ['Student'], ['Title'], ['Messages', true], ['Cost', true], ['Flags', true]],
+    rows.map(row => h('tr', { class: 'clickable', onclick: () => { state.openConversation = row.id; render() }, 'aria-selected': String(state.openConversation === row.id) },
+      h('td', { title: fullTime(row.updated_at) }, when(row.updated_at)), h('td', {}, row.github_login),
+      h('td', {}, row.title || '(no messages)'), h('td', { class: 'num' }, row.student_messages),
+      h('td', { class: 'num' }, money(row.cost)), h('td', { class: 'num' }, Number(row.open_flags) ? h('span', { class: 'badge sev-high' }, h('span', { class: 'dot' }), row.open_flags) : ''))),
+    { empty: 'No conversations in this period.' }))
+  const panel = h('div', {})
+  main.replaceChildren(
+    h('div', { class: 'toolbar' },
+      daysControl(state.convDays, n => { state.convDays = n; render() }),
+      h('label', {}, h('span', { class: 'sr-only' }, 'Student'),
+        h('select', { onchange: event => { state.convUser = event.target.value; state.openConversation = null; render() } },
+          h('option', { value: '' }, 'All students'),
+          roster.map(user => h('option', { value: String(user.id), selected: state.convUser === String(user.id) }, user.github_login)))),
+      h('label', {}, h('input', { type: 'checkbox', checked: state.convFlagged, onchange: event => { state.convFlagged = event.target.checked; render() } }), ' Open flags only')),
+    h('div', { class: `split${state.openConversation ? ' open' : ''}` }, list, panel))
+  if (state.openConversation) await renderTranscript(panel, state.openConversation)
+}
+
+async function renderTranscript(panel, id) {
+  panel.replaceChildren(h('p', { class: 'note' }, 'Loading conversation...'))
+  try {
+    const data = await api(`/conversations/${encodeURIComponent(id)}`)
+    const c = data.conversation
+    const notesBox = h('div', {})
+    const showNotes = h('button', { class: 'link', onclick: async () => {
+      const { notes } = await api(`/notes/${c.user_id}`)
+      notesBox.replaceChildren(h('h2', {}, `The mentor's notes about ${c.github_login}`), h('div', { class: 'notes' }, notes || 'No notes yet.'))
+    } }, "Show the mentor's notes about this student")
+    const transcript = h('div', { class: 'transcript' })
+    for (const m of data.messages) {
+      if (m.kind === 'tool_results') continue
+      const tools = m.tools.length ? h('div', { class: 'tools' }, m.tools.map(t => h('div', {}, `↳ ${t}`))) : null
+      if (!m.text && !tools) continue
+      const isStudent = m.role === 'user'
+      const kindLabel = m.kind === 'blocked' ? 'Blocked by the safety screen' : m.kind === 'dropped' ? (isStudent ? '' : 'Shown to the student, not sent to the model') : ''
+      transcript.append(h('div', { class: `msg ${m.kind === 'blocked' ? 'blocked' : isStudent ? 'student' : 'mentor'}` },
+        h('p', { class: 'who' }, h('strong', {}, isStudent ? c.github_login : 'Mentor'), h('span', { title: fullTime(m.created_at) }, when(m.created_at)), kindLabel ? h('span', {}, kindLabel) : null),
+        m.text ? h('div', {}, m.text) : null, tools))
+    }
+    panel.replaceChildren(h('div', { class: 'card' },
+      h('div', { class: 'toolbar' }, h('strong', {}, c.title || 'Conversation'), h('span', { style: 'margin-left:auto' }, h('button', { class: 'link', onclick: () => { state.openConversation = null; render() } }, 'Close'))),
+      h('p', { class: 'note' }, `${c.github_login}${c.label ? ` (${c.label})` : ''} · started ${fullTime(c.created_at)}${c.workspace ? ` · project ${c.workspace}` : ''} · ${money(data.usage.cost)} over ${data.usage.calls} model calls`),
+      data.flags.length ? h('div', { style: 'margin:8px 0 12px' }, data.flags.map(flag => h('div', { class: 'meta', style: 'display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:4px' },
+        severityBadge(flag.severity), pretty(flag.category), h('span', { class: 'note' }, `${flag.status}${flag.detail ? ` · ${flag.detail.split('\n')[0]}` : ''}`)))) : null,
+      transcript, h('p', {}, showNotes), notesBox))
+  } catch (error) {
+    panel.replaceChildren(h('p', { class: 'error' }, error.message))
+  }
+}
+
+// ---- Roster ----
+
+async function renderRoster() {
+  const users = await api('/users')
+  const login = h('input', { type: 'text', placeholder: 'GitHub username', 'aria-label': 'GitHub username', required: true })
+  const label = h('input', { type: 'text', placeholder: 'Note, like "programming, 2nd year" (optional)', 'aria-label': 'Note', style: 'flex:1 1 240px' })
+  const role = h('select', { 'aria-label': 'Role' }, h('option', { value: 'student' }, 'Student'), h('option', { value: 'mentor' }, 'Mentor'))
+  const message = h('span', { class: 'note' })
+  const form = h('form', { class: 'inline card', onsubmit: async event => {
+    event.preventDefault()
+    try {
+      await api('/users', { method: 'POST', body: JSON.stringify({ login: login.value, role: role.value, label: label.value }) })
+      render()
+    } catch (error) { message.textContent = error.message; message.className = 'error' }
+  } }, login, role, label, h('button', { class: 'btn primary', type: 'submit' }, 'Add to roster'), message)
+
+  const patch = async (user, changes) => {
+    try { await api(`/users/${user.id}`, { method: 'PATCH', body: JSON.stringify(changes) }); render() } catch (error) { alert(error.message) }
+  }
+  main.replaceChildren(
+    h('h2', {}, 'Add someone'),
+    form,
+    h('p', { class: 'note' }, "Only people on this roster can sign in, with the GitHub account named here. Turning someone off signs them out everywhere."),
+    h('h2', {}, 'Roster'),
+    h('div', { class: 'card' }, table(
+      [['GitHub'], ['Role'], ['Note'], ['Today', true], ['7 days', true], ['Chats (7d)', true], ['Flags', true], ['Daily limit', true], ['Last seen'], ['']],
+      users.map(user => {
+        const limit = h('input', { type: 'number', min: '0', step: '0.5', value: user.daily_limit_usd ?? '', placeholder: 'default', style: 'width:80px', 'aria-label': `Daily limit for ${user.github_login}` })
+        limit.addEventListener('change', () => patch(user, { daily_limit_usd: limit.value === '' ? null : Number(limit.value) }))
+        const note = h('input', { type: 'text', value: user.label || '', 'aria-label': `Note for ${user.github_login}`, style: 'width:100%;min-width:140px' })
+        note.addEventListener('change', () => patch(user, { label: note.value }))
+        return h('tr', { class: user.active ? null : 'inactive' },
+          h('td', {}, user.github_login, user.last_seen_at ? null : h('div', { class: 'note' }, 'hasn’t signed in yet')),
+          h('td', {}, h('select', { 'aria-label': `Role for ${user.github_login}`, onchange: event => patch(user, { role: event.target.value }) },
+            h('option', { value: 'student', selected: user.role === 'student' }, 'Student'), h('option', { value: 'mentor', selected: user.role === 'mentor' }, 'Mentor'))),
+          h('td', {}, note),
+          h('td', { class: 'num' }, money(user.cost_today)), h('td', { class: 'num' }, money(user.cost_week)),
+          h('td', { class: 'num' }, user.conversations_week), h('td', { class: 'num' }, Number(user.open_flags) || ''),
+          h('td', { class: 'num' }, limit),
+          h('td', { title: fullTime(user.last_seen_at) }, when(user.last_seen_at)),
+          h('td', {}, h('div', { style: 'display:flex;gap:10px;white-space:nowrap' },
+            h('button', { class: 'link', onclick: () => setTab('conversations', { convUser: String(user.id), openConversation: null }) }, 'Chats'),
+            h('button', { class: 'link', onclick: () => patch(user, { active: !user.active }) }, user.active ? 'Turn off' : 'Turn on'))))
+      }),
+      { empty: 'No one on the roster yet.' })))
+}
+
+// ---- Reports ----
+
+async function renderReports() {
+  const tokens = await api('/tokens')
+  const created = h('div', {})
+  const label = h('input', { type: 'text', placeholder: 'Label, like "Laptop reports"', 'aria-label': 'Token label' })
+  main.replaceChildren(
+    h('h2', {}, 'Weekly reports with Claude Code'),
+    h('div', { class: 'card' },
+      h('p', {}, 'The ', h('code', {}, '/frc-mentor-tools:usage-report'), ' command in Claude Code reads this server and writes a report on what students asked, what the mentor taught, flags, and cost. It needs a report token.'),
+      h('form', { class: 'inline', onsubmit: async event => {
+        event.preventDefault()
+        try {
+          const result = await api('/tokens', { method: 'POST', body: JSON.stringify({ label: label.value }) })
+          created.replaceChildren(
+            h('p', {}, h('strong', {}, 'Copy this token now. It won\'t be shown again.'), ` It expires ${fullTime(result.expiresAt)}.`),
+            h('div', { class: 'secret' }, result.token),
+            h('p', { class: 'note' }, 'Set it as FRC_MENTOR_TOKEN, and FRC_MENTOR_URL as ', h('code', {}, location.origin), ', where you run Claude Code. Treat it like a password: it can read every conversation.'))
+          label.value = ''
+          renderTokenList()
+        } catch (error) { created.replaceChildren(h('p', { class: 'error' }, error.message)) }
+      } }, label, h('button', { class: 'btn primary', type: 'submit' }, 'Create report token')),
+      created),
+    h('h2', {}, 'Your report tokens'),
+    h('div', { class: 'card', id: 'token-list' }))
+  renderTokenList(tokens)
+}
+
+async function renderTokenList(tokens) {
+  const box = document.getElementById('token-list')
+  if (!box) return
+  tokens = tokens || (await api('/tokens'))
+  box.replaceChildren(table([['Label'], ['Created'], ['Expires'], ['']], tokens.map(token => h('tr', {},
+    h('td', {}, token.label || ''), h('td', {}, fullTime(token.created_at)), h('td', {}, fullTime(token.expires_at)),
+    h('td', {}, h('button', { class: 'link', onclick: async () => {
+      if (!confirm('Revoke this token? Anything using it stops working.')) return
+      await api(`/tokens/${token.id}`, { method: 'DELETE' })
+      renderTokenList()
+    } }, 'Revoke')))), { empty: 'No report tokens.' }))
+}
+
+// ---- Start ----
+
+for (const button of document.querySelectorAll('nav button')) button.addEventListener('click', () => setTab(button.dataset.tab, { openConversation: state.tab === 'conversations' ? state.openConversation : null }))
+document.getElementById('sign-out').addEventListener('click', async () => {
+  await fetch('/admin/logout', { method: 'POST', credentials: 'same-origin' })
+  location.reload()
+})
+api('/me').then(me => { document.getElementById('me').textContent = me.login }).catch(() => {})
+setTab('overview')
+</script>
+</body>
+</html>

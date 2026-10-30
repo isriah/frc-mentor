@@ -14,7 +14,7 @@
     {
       "name": "frc-mentor-tools",
       "source": "./plugins/frc-mentor-tools",
-      "description": "For mentors only: tools for running the FRC Mentor plugin, starting with a weekly teaching digest."
+      "description": "For mentors only: a weekly teaching digest from robot-code changes, and a usage report from the FRC Mentor extension's conversations."
     }
   ]
 }
