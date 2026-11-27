@@ -12,13 +12,13 @@
       "binding": "DB",
       "database_name": "frc-mentor",
       // Replace with the id `wrangler d1 create frc-mentor` prints. Local dev works without it.
-      "database_id": "00000000-0000-0000-0000-000000000000",
+      "database_id": "a53bd070-9cd4-4a89-82f3-62aeeff12909",
       "migrations_dir": "migrations"
     }
   ],
   "vars": {
     // GitHub usernames that are always mentors (comma-separated). Mentors add students in the dashboard.
-    "MENTOR_GITHUB_LOGINS": "",
+    "MENTOR_GITHUB_LOGINS": "isriah",
     "MENTOR_MODEL": "claude-opus-5-5",
     "MENTOR_EFFORT": "medium",
     "SCREEN_MODEL": "claude-haiku-5-5",

@@ -2,7 +2,12 @@
 
 Bump `version` in `plugins/frc-mentor/.claude-plugin/plugin.json` with every change you want users to receive. Users stay on their installed version until it changes.
 
-## Standalone extension 0.1.0 and mentor tools 0.2.0 (2026-10-30, not yet deployed)
+## Standalone extension 0.1.1 (2026-11-27)
+
+- **Quieter steps:** the "Reading ...", "Searching ..." lines the mentor shows while it works now fold into one line per group, like "9 steps · Reading DrivetrainConstants.java". Click it to see every step.
+- **Server deployed** to Cloudflare for a first mentor test (`server/wrangler.jsonc` now has the team's database ID and mentor login).
+
+## Standalone extension 0.1.0 and mentor tools 0.2.0 (2026-10-30)
 
 The plugin itself is unchanged (still 0.7.0). New alongside it:
 

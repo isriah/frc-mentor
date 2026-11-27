@@ -243,12 +243,25 @@
         if (stick) messages.scrollTop = messages.scrollHeight
         break
       }
-      case 'status':
+      case 'status': {
         if (!assistant) break
+        const stick = nearBottom()
         assistant.querySelector('.thinking')?.remove()
-        assistant.append(h('div', { class: 'status muted small' }, message.text))
-        if (nearBottom()) messages.scrollTop = messages.scrollHeight
+        // Steps in a row share one collapsed line; text from the mentor starts a new group.
+        let steps = assistant.lastElementChild
+        if (!steps || !steps.classList.contains('steps')) {
+          steps = h('details', { class: 'steps muted small' },
+            h('summary', {}, h('span', { class: 'count' }), h('span', { class: 'latest' })),
+            h('div', { class: 'list' }))
+          assistant.append(steps)
+        }
+        steps.querySelector('.list').append(h('div', { class: 'status' }, message.text))
+        const count = steps.querySelector('.list').childElementCount
+        steps.querySelector('.count').textContent = count === 1 ? '1 step' : `${count} steps`
+        steps.querySelector('.latest').textContent = message.text.replace(/\S*\//g, '')
+        if (stick) messages.scrollTop = messages.scrollHeight
         break
+      }
       case 'notice': {
         const target = assistant || addAssistant()
         target.querySelector('.thinking')?.remove()
@@ -261,6 +274,7 @@
       case 'done':
         if (assistant) {
           assistant.querySelector('.thinking')?.remove()
+          for (const steps of assistant.querySelectorAll('.steps')) steps.classList.add('finished')
           if (!assistant.childElementCount) assistant.remove()
         }
         assistant = null

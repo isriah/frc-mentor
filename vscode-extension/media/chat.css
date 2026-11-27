@@ -86,8 +86,14 @@ button.example:hover { text-decoration: underline; background: none; }
 .message .attached { margin-bottom: 2px; }
 .segment > :first-child { margin-top: 0; }
 .segment > :last-child { margin-bottom: 0; }
-.segment + .segment, .status + .segment { margin-top: 8px; }
-.status { margin: 4px 0; padding-left: 10px; border-left: 2px solid var(--vscode-panel-border, var(--vscode-widget-border, #8884)); }
+.segment + .segment, .steps + .segment { margin-top: 8px; }
+.steps { margin: 4px 0; }
+.steps summary { cursor: pointer; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.steps summary:hover { color: var(--vscode-foreground); }
+.steps summary .latest::before { content: ' · '; }
+.steps[open] summary .latest, .steps.finished summary .latest { display: none; }
+.steps .list { margin-top: 2px; }
+.status { margin: 2px 0; padding-left: 10px; border-left: 2px solid var(--vscode-panel-border, var(--vscode-widget-border, #8884)); }
 .thinking { margin: 4px 0; }
 .notice {
   margin-top: 8px;
