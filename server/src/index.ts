@@ -6,6 +6,7 @@ import { config, type Env } from './env'
 import { errorResponse, HttpError, json } from './http'
 import { DASHBOARD_HTML, PLUGIN_VERSION, PRIVACY_NOTICE } from './prompt'
 import { liveConfig } from './settings'
+import { startOfToday } from './time'
 
 const SIGNED_OUT_PAGE = `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>FRC Mentor dashboard</title><style>body{font:16px/1.5 system-ui,sans-serif;max-width:36rem;margin:15vh auto;padding:0 16px;color:#1f2328;background:#fff}
@@ -89,7 +90,7 @@ async function route(request: Request, env: Env, ctx: ExecutionContext): Promise
       const settings = await liveConfig(env, db)
       return json({
         user: publicUser(user),
-        costTodayUsd: await db.costToday(user.id),
+        costTodayUsd: await db.costToday(user.id, startOfToday(settings.timeZone)),
         dailyLimitUsd: user.daily_limit_usd ?? settings.dailyLimitUsd,
       })
     }

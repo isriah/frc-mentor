@@ -1,3 +1,5 @@
+import { isTimeZone } from './time'
+
 export interface Env {
   DB: D1Database
   // Static files in public/, including the extension's newest build.
@@ -17,6 +19,8 @@ export interface Env {
   MAX_CONTEXT_TOKENS?: string
   RETENTION_DAYS?: string
   ALERT_WEBHOOK_URL?: string
+  // When spending days and months start, as an IANA time zone. Default America/New_York.
+  TIME_ZONE?: string
   // Lets a roster user sign in by name without GitHub. Honored only on localhost, for development.
   DEV_LOGIN_ENABLED?: string
 }
@@ -33,6 +37,7 @@ export interface Config {
   retentionDays: number
   mentorLogins: Set<string>
   githubOrg: string | null
+  timeZone: string
   githubApiUrl: string
 }
 
@@ -60,6 +65,7 @@ export function config(env: Env): Config {
         .filter(Boolean),
     ),
     githubOrg: env.GITHUB_ORG?.trim() || null,
+    timeZone: env.TIME_ZONE?.trim() && isTimeZone(env.TIME_ZONE.trim()) ? env.TIME_ZONE.trim() : 'America/New_York',
     githubApiUrl: (env.GITHUB_API_URL?.trim() || 'https://api.github.com').replace(/\/+$/, ''),
   }
 }

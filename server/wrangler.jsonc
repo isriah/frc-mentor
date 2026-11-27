@@ -27,7 +27,9 @@
     "MENTOR_MODEL": "claude-opus-5-5",
     "MENTOR_EFFORT": "medium",
     "SCREEN_MODEL": "claude-haiku-5-5",
-    // Spending limits, in US dollars, estimated from token counts. Days and months are UTC.
+    // Spending days and months start at midnight in this time zone (daylight saving included).
+    "TIME_ZONE": "America/New_York",
+    // Starting spending limits, in US dollars, estimated from token counts. Mentors change them on the dashboard's Settings tab.
     "DAILY_LIMIT_USD": "2",
     "MONTHLY_LIMIT_USD": "100",
     // A conversation stops taking messages past this many input tokens; the student starts a new one.

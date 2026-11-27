@@ -2,6 +2,10 @@
 
 Bump `version` in `plugins/frc-mentor/.claude-plugin/plugin.json` with every change you want users to receive. Users stay on their installed version until it changes.
 
+## Server: limits follow Eastern time (2026-11-27)
+
+- **Spending days and months start at midnight Eastern time** instead of UTC, with daylight saving handled: a student's daily limit resets at local midnight, and the monthly limit at local midnight on the 1st. The dashboard's "Spent today", "Spent this month", cost-per-day chart and roster use the same days. The zone is `TIME_ZONE` in `wrangler.jsonc` (default `America/New_York`). No extension update needed.
+
 ## Server: dashboard settings (2026-11-27)
 
 - **Settings tab** on the mentor dashboard: the mentor model (Opus, Sonnet or Haiku 5.5), effort, the daily limit per student and the monthly team limit. Changes take effect without a deploy (model and effort for new conversations, limits right away), survive later deploys, and are listed with who made them. **Use default** goes back to the `wrangler.jsonc` value. New database migration `0004_settings.sql`. No extension update needed.

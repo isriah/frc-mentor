@@ -290,7 +290,7 @@ Students then open the panel, sign in with GitHub, and accept the notice. Select
 
 ### Limits and cost
 
-- Each student has a daily limit ($2 by default; change one student's on the Roster tab) and the team has a monthly limit ($100). Days and months are UTC. Change both on the dashboard's **Settings** tab; `DAILY_LIMIT_USD` and `MONTHLY_LIMIT_USD` in `wrangler.jsonc` are only the starting values.
+- Each student has a daily limit ($2 by default; change one student's on the Roster tab) and the team has a monthly limit ($100). Days and months start at midnight Eastern time (`TIME_ZONE` in `wrangler.jsonc`, `America/New_York`; daylight saving is handled). Change both on the dashboard's **Settings** tab; `DAILY_LIMIT_USD` and `MONTHLY_LIMIT_USD` in `wrangler.jsonc` are only the starting values.
 - A conversation stops taking messages past `MAX_CONTEXT_TOKENS` (250,000), and the student starts a new one.
 - Costs in the dashboard are estimates from token counts. Watch them the first week to see what a typical conversation costs with your students; the Claude Console has the actual bill.
 

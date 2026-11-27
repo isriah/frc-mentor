@@ -4,6 +4,7 @@ import { config, EFFORTS, type Env } from './env'
 import { toolActivity } from './history'
 import { HttpError, json, optionalString, readJson } from './http'
 import { liveConfig, MODEL_CHOICES, normalizeSetting, SETTING_KEYS, type SettingKey } from './settings'
+import { localDate, startOfMonth, startOfToday, timeZoneName } from './time'
 
 // The mentor API behind the dashboard and the frc-mentor-tools report skill.
 
@@ -35,8 +36,8 @@ async function overview(env: Env, db: Db, d1: D1Database, url: URL): Promise<Res
     .prepare(
       `SELECT
          (SELECT COALESCE(SUM(cost_usd), 0) FROM usage WHERE created_at >= datetime('now', ?1)) AS cost_period,
-         (SELECT COALESCE(SUM(cost_usd), 0) FROM usage WHERE created_at >= date('now')) AS cost_today,
-         (SELECT COALESCE(SUM(cost_usd), 0) FROM usage WHERE created_at >= date('now', 'start of month')) AS cost_month,
+         (SELECT COALESCE(SUM(cost_usd), 0) FROM usage WHERE created_at >= ?2) AS cost_today,
+         (SELECT COALESCE(SUM(cost_usd), 0) FROM usage WHERE created_at >= ?3) AS cost_month,
          (SELECT COUNT(DISTINCT c.user_id) FROM conversations c JOIN users u ON u.id = c.user_id
             WHERE c.updated_at >= datetime('now', ?1) AND u.role = 'student') AS active_students,
          (SELECT COUNT(*) FROM conversations WHERE updated_at >= datetime('now', ?1)) AS conversations,
@@ -45,17 +46,27 @@ async function overview(env: Env, db: Db, d1: D1Database, url: URL): Promise<Res
          (SELECT COUNT(*) FROM flags WHERE status = 'open') AS open_flags,
          (SELECT COUNT(*) FROM flags WHERE status = 'open' AND severity IN ('high', 'urgent')) AS serious_flags`,
     )
-    .bind(range)
+    .bind(range, startOfToday(settings.timeZone), startOfMonth(settings.timeZone))
     .first()
-  const daily = await all(
+  // SQLite has no time zones, so add up by UTC hour and move each hour to its local day here.
+  const hourly = await all<{ hour: string; cost: number; mentor_calls: number }>(
     d1
       .prepare(
-        `SELECT date(created_at) AS day, SUM(cost_usd) AS cost,
+        `SELECT strftime('%Y-%m-%d %H:00:00', created_at) AS hour, SUM(cost_usd) AS cost,
                 SUM(CASE WHEN purpose = 'mentor' THEN 1 ELSE 0 END) AS mentor_calls
-           FROM usage WHERE created_at >= date('now', ?) GROUP BY day ORDER BY day`,
+           FROM usage WHERE created_at >= datetime(?, ?) GROUP BY hour`,
       )
-      .bind(`-${period - 1} days`),
+      .bind(startOfToday(settings.timeZone), `-${period - 1} days`),
   )
+  const byDay = new Map<string, { day: string; cost: number; mentor_calls: number }>()
+  for (const row of hourly) {
+    const day = localDate(settings.timeZone, row.hour)
+    const entry = byDay.get(day) ?? { day, cost: 0, mentor_calls: 0 }
+    entry.cost += row.cost
+    entry.mentor_calls += row.mentor_calls
+    byDay.set(day, entry)
+  }
+  const daily = [...byDay.values()].sort((a, b) => a.day.localeCompare(b.day))
   const byPurpose = await all(
     d1
       .prepare(
@@ -80,6 +91,7 @@ async function overview(env: Env, db: Db, d1: D1Database, url: URL): Promise<Res
   return json({
     days: period,
     limits: { dailyUsd: settings.dailyLimitUsd, monthlyUsd: settings.monthlyLimitUsd },
+    timeZone: { id: settings.timeZone, name: timeZoneName(settings.timeZone), today: localDate(settings.timeZone, new Date()) },
     models: { mentor: settings.mentorModel, effort: settings.mentorEffort, screen: settings.screenModel },
     totals,
     daily,
@@ -358,7 +370,8 @@ export async function handleAdmin(request: Request, env: Env, db: Db, me: Authed
   let match: RegExpExecArray | null
 
   if (path === '/me' && method === 'GET') {
-    return json({ login: me.github_login, id: me.id, githubOrg: config(env).githubOrg })
+    const settings = config(env)
+    return json({ login: me.github_login, id: me.id, githubOrg: settings.githubOrg, timeZone: timeZoneName(settings.timeZone) })
   }
   if (path === '/overview' && method === 'GET') {
     return overview(env, db, d1, url)
@@ -370,7 +383,7 @@ export async function handleAdmin(request: Request, env: Env, db: Db, me: Authed
     return updateSettings(request, env, db, me)
   }
   if (path === '/users' && method === 'GET') {
-    return json(await db.rosterSummary())
+    return json(await db.rosterSummary(startOfToday((await liveConfig(env, db)).timeZone)))
   }
   if (path === '/users' && method === 'POST') {
     return addUser(request, db)

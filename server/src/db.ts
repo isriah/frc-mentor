@@ -1,6 +1,7 @@
 import type { UsageTotals } from './pricing'
 
 // Times are SQLite's datetime('now') format, in UTC: "2026-10-30 14:05:00".
+// Spending days and months start at midnight in the team's time zone; callers pass that moment (see time.ts).
 
 export type Role = 'student' | 'mentor'
 export type SessionKind = 'extension' | 'dashboard' | 'api'
@@ -160,18 +161,19 @@ export class Db {
   }
 
   /** The roster with this week's activity, for the dashboard. */
-  async rosterSummary(): Promise<Record<string, unknown>[]> {
+  async rosterSummary(dayStart: string): Promise<Record<string, unknown>[]> {
     const { results } = await this.db
       .prepare(
         `SELECT u.id, u.github_login, u.role, u.active, u.label, u.daily_limit_usd, u.disclosure_accepted_at,
                 u.created_at, u.last_seen_at, u.via_org,
-                (SELECT COALESCE(SUM(cost_usd), 0) FROM usage WHERE user_id = u.id AND created_at >= date('now')) AS cost_today,
+                (SELECT COALESCE(SUM(cost_usd), 0) FROM usage WHERE user_id = u.id AND created_at >= ?1) AS cost_today,
                 (SELECT COALESCE(SUM(cost_usd), 0) FROM usage WHERE user_id = u.id AND created_at >= datetime('now', '-7 days')) AS cost_week,
                 (SELECT COUNT(*) FROM conversations WHERE user_id = u.id AND updated_at >= datetime('now', '-7 days')) AS conversations_week,
                 (SELECT COUNT(*) FROM flags WHERE user_id = u.id AND status = 'open') AS open_flags
            FROM users u
           ORDER BY u.active DESC, u.role DESC, u.github_login`,
       )
+      .bind(dayStart)
       .all()
     return results
   }
@@ -389,17 +391,20 @@ export class Db {
       .run()
   }
 
-  async costToday(userId: number): Promise<number> {
+  /** What a student has spent since dayStart, the start of today in the team's time zone. */
+  async costToday(userId: number, dayStart: string): Promise<number> {
     const row = await this.db
-      .prepare("SELECT COALESCE(SUM(cost_usd), 0) AS cost FROM usage WHERE user_id = ? AND created_at >= date('now')")
-      .bind(userId)
+      .prepare('SELECT COALESCE(SUM(cost_usd), 0) AS cost FROM usage WHERE user_id = ? AND created_at >= ?')
+      .bind(userId, dayStart)
       .first<{ cost: number }>()
     return row?.cost ?? 0
   }
 
-  async costThisMonth(): Promise<number> {
+  /** What the team has spent since monthStart, the start of this month in the team's time zone. */
+  async costThisMonth(monthStart: string): Promise<number> {
     const row = await this.db
-      .prepare("SELECT COALESCE(SUM(cost_usd), 0) AS cost FROM usage WHERE created_at >= date('now', 'start of month')")
+      .prepare('SELECT COALESCE(SUM(cost_usd), 0) AS cost FROM usage WHERE created_at >= ?')
+      .bind(monthStart)
       .first<{ cost: number }>()
     return row?.cost ?? 0
   }

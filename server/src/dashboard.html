@@ -325,13 +325,13 @@ function daysControl(value, onChange) {
 
 // ---- Overview ----
 
-function costChart(daily, days) {
-  // One bar per day, including days with no use.
+function costChart(daily, days, zone) {
+  // One bar per day, including days with no use. Days are the team's local days; the server says which is today.
   const byDay = new Map(daily.map(row => [row.day, row]))
   const rows = []
-  const today = new Date()
+  const [year, month, day] = zone.today.split('-').map(Number)
   for (let i = days - 1; i >= 0; i--) {
-    const date = new Date(Date.UTC(today.getUTCFullYear(), today.getUTCMonth(), today.getUTCDate() - i))
+    const date = new Date(Date.UTC(year, month - 1, day - i))
     const key = date.toISOString().slice(0, 10)
     const row = byDay.get(key)
     rows.push({ day: key, date, cost: row ? Number(row.cost) : 0, calls: row ? Number(row.mentor_calls) : 0 })
@@ -397,7 +397,7 @@ function costChart(daily, days) {
     toggle.textContent = dataTable.hidden ? 'Show as table' : 'Hide table'
   } }, 'Show as table')
   return h('div', { class: 'card chart' },
-    h('div', { class: 'toolbar' }, h('strong', {}, 'Estimated cost per day'), h('span', { class: 'note' }, '(UTC days)'), h('span', { style: 'margin-left:auto' }, toggle)),
+    h('div', { class: 'toolbar' }, h('strong', {}, 'Estimated cost per day'), h('span', { class: 'note' }, `(days in ${zone.name})`), h('span', { style: 'margin-left:auto' }, toggle)),
     h('div', { class: 'chart-wrap' }, svg), dataTable)
 }
 
@@ -433,7 +433,7 @@ async function renderOverview() {
       tile('Student messages', count(t.student_messages), `${count(t.blocked_messages)} blocked by the safety screen`),
       tile('Open flags', count(t.open_flags), Number(t.serious_flags) ? `${t.serious_flags} high or urgent` : 'none high or urgent')),
     h('h2', {}, 'Cost'),
-    costChart(data.daily, state.days),
+    costChart(data.daily, state.days, data.timeZone),
     h('h2', {}, 'Where the cost goes'),
     h('div', { class: 'card' }, table(
       [['Purpose'], ['Model'], ['Calls', true], ['Input', true], ['Cache reads', true], ['Cache writes', true], ['Output', true], ['Searches', true], ['Cost', true]],
@@ -618,7 +618,7 @@ function settingText(key, value, choices) {
 }
 
 async function renderSettings() {
-  const data = await api('/settings')
+  const [data, me] = await Promise.all([api('/settings'), api('/me')])
   const { settings, choices } = data
   const message = h('span', { class: 'note' })
   const inputs = {
@@ -630,8 +630,8 @@ async function renderSettings() {
   const help = {
     mentor_model: 'Applies to new conversations. Conversations already going keep the model they started with.',
     mentor_effort: 'How hard the model thinks before answering. Higher is slower and costs more. Applies to new conversations.',
-    daily_limit_usd: 'Estimated dollars each student can use per day (UTC). A limit set for one student on the Roster tab overrides this.',
-    monthly_limit_usd: 'Estimated dollars for the whole team per month (UTC). Your workspace spend limit in the Claude Console is the hard cap.',
+    daily_limit_usd: `Estimated dollars each student can use per day, resetting at midnight ${me.timeZone}. A limit set for one student on the Roster tab overrides this.`,
+    monthly_limit_usd: `Estimated dollars for the whole team per calendar month in ${me.timeZone}. Your workspace spend limit in the Claude Console is the hard cap.`,
   }
   const save = async changes => {
     try {

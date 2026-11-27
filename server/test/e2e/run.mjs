@@ -217,6 +217,9 @@ async function main() {
     const purposes = (overview.json?.byPurpose ?? []).map(p => p.purpose).sort()
     check('usage is recorded for the mentor and both screens', JSON.stringify(purposes) === JSON.stringify(['mentor', 'screen_input', 'screen_output']), purposes.join(','))
     check('cost is estimated', Number(overview.json?.totals?.cost_period) > 0)
+    const dailyTotal = (overview.json?.daily ?? []).reduce((sum, row) => sum + Number(row.cost), 0)
+    check('days are counted in Eastern time', overview.json?.timeZone?.name === 'Eastern Time' && /^\d{4}-\d{2}-\d{2}$/.test(overview.json.timeZone.today) &&
+      Math.abs(dailyTotal - Number(overview.json.totals.cost_period)) < 1e-9 && Number(overview.json.totals.cost_today) > 0)
 
     const roster = await call('/admin/api/users', { cookie })
     const studentRow = roster.json?.find(u => u.github_login === 'student-one')

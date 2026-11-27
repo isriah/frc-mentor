@@ -8,6 +8,7 @@ import { contextTokens, usageTotals } from './pricing'
 import { findSkill, studentMessageText, SYSTEM_PROMPT, type IdeContext } from './prompt'
 import { decideForMentor, decideForStudent, screen } from './screening'
 import { liveConfig } from './settings'
+import { startOfMonth, startOfToday, timeZoneName } from './time'
 import { planToolCalls, runServerTool, toolsFor, type ClientToolCall } from './tools'
 
 type ContentBlockParam = Anthropic.Beta.Messages.BetaContentBlockParam
@@ -228,11 +229,11 @@ async function acceptStudentMessage(turn: Turn, rawMessage: unknown, rawContext:
   }
 
   const dailyLimit = user.daily_limit_usd ?? settings.dailyLimitUsd
-  if ((await db.costToday(user.id)) >= dailyLimit) {
-    await send({ type: 'notice', message: "You've used today's mentor time. It resets at midnight UTC, or ask a team mentor to raise your limit." })
+  if ((await db.costToday(user.id, startOfToday(settings.timeZone))) >= dailyLimit) {
+    await send({ type: 'notice', message: `You've used today's mentor time. It resets at midnight ${timeZoneName(settings.timeZone)}, or ask a team mentor to raise your limit.` })
     return false
   }
-  if ((await db.costThisMonth()) >= settings.monthlyLimitUsd) {
+  if ((await db.costThisMonth(startOfMonth(settings.timeZone))) >= settings.monthlyLimitUsd) {
     await send({ type: 'notice', message: "The team has used this month's mentor budget. Let a team mentor know." })
     return false
   }
