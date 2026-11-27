@@ -162,7 +162,7 @@ Each student works on their own computer, and the mentor keeps short notes there
 
 When the mentor gets something wrong, anyone can run `/frc-mentor:mentor-feedback`. It writes a short report with names removed and offers to file it as a `mentor-feedback` issue in this repo. Filing needs the GitHub CLI (`gh`) signed in with access to the repo; otherwise the mentor gives the issue form link (`.github/ISSUE_TEMPLATE/mentor-feedback.yml`) to paste into. Each report should become an eval case (see [Evals](#evals)).
 
-- **Before rollout:** the form link points at `github.com/robolancers/frc-mentor`, so it works once this repo is pushed there.
+- **Where reports go:** issues in `github.com/isriah/frc-mentor`. Moving the repo means changing `FEEDBACK_REPO` in `plugins/frc-mentor/hooks/register.tsx` and the form link in the `mentor-feedback` skill.
 - **Not `/feedback`:** this skill isn't named `feedback` on purpose. Claude Code already has a built-in `/feedback` command, and it sends product feedback to Anthropic, not to us.
 
 ## Teaching digest
@@ -214,11 +214,11 @@ claude plugin eval . --case pseudocode-loophole --runs 1 --ablation none
 
 ## Rolling out to the team
 
-1. Push this repo to `github.com/robolancers/frc-mentor`.
+1. Push this repo to `github.com/isriah/frc-mentor`, where it lives now.
 2. In the robot-code repo, commit `.claude/settings.json` based on `examples/robot-repo-settings.github.json`. Because the edit guard lives in the plugin, mentors who need normal Claude in that repo can turn the plugin off for themselves in `/plugins` (**Disable for me**). Anyone who opens the robot code in Claude Code is then prompted to install the mentor.
 3. Before students use it, read the age and access notes below.
 
-**The repo is private.** Anyone who installs the plugin from it, or files a mentor-feedback report, needs read access to `RoboLancers/frc-mentor`, plus GitHub credentials saved on their computer: run `gh auth login`, then `gh auth setup-git`. Claude Code never prompts for a password during install, so without saved credentials the install fails.
+**The repo is private.** Anyone who installs the plugin from it, or files a mentor-feedback report, needs read access to `isriah/frc-mentor` (add them as collaborators; the repo moved out of the RoboLancers org in November 2026), plus GitHub credentials saved on their computer: run `gh auth login`, then `gh auth setup-git`. Claude Code never prompts for a password during install, so without saved credentials the install fails.
 
 ### Student access
 

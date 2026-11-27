@@ -4,7 +4,7 @@ description: Report for mentors on the FRC Mentor extension's conversations over
 argument-hint: "[days, default 7]"
 disable-model-invocation: true
 allowed-tools:
-  - Bash(curl -s -H "Authorization: Bearer $FRC_MENTOR_TOKEN" *)
+  - 'Bash(curl -s -H "Authorization: Bearer $FRC_MENTOR_TOKEN" *)'
 ---
 
 # FRC Mentor usage report

@@ -1,7 +1,7 @@
 {
   "name": "frc-mentor-tools",
   "displayName": "FRC Mentor Tools",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "description": "Tools for the mentors who run FRC Mentor: a weekly teaching digest from robot-code changes, and a usage report from the FRC Mentor extension's conversations. Not for students.",
   "author": {
     "name": "RoboLancers programming mentors"
@@ -11,5 +11,5 @@
     "mentor",
     "digest"
   ],
-  "repository": "https://github.com/robolancers/frc-mentor"
+  "repository": "https://github.com/isriah/frc-mentor"
 }

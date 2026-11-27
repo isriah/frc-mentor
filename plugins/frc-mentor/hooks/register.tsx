@@ -26,7 +26,7 @@ const SHOW_BUTTONS_COMMAND = 'mentor-buttons'
 // so the mentor never needs a shell. The model calls it as mcp__frc-mentor__file_feedback.
 const FEEDBACK_TOOL = 'file_feedback'
 const FEEDBACK_TOOL_CALL = 'mcp__frc-mentor__file_feedback'
-const FEEDBACK_REPO = 'RoboLancers/frc-mentor'
+const FEEDBACK_REPO = 'isriah/frc-mentor'
 const FEEDBACK_LABEL = 'mentor-feedback'
 const FEEDBACK_FORM_URL = `https://github.com/${FEEDBACK_REPO}/issues/new?template=mentor-feedback.yml`
 const FEEDBACK_TITLE_PREFIX = 'Mentor feedback: '

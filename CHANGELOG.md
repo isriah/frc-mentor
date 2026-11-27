@@ -2,6 +2,10 @@
 
 Bump `version` in `plugins/frc-mentor/.claude-plugin/plugin.json` with every change you want users to receive. Users stay on their installed version until it changes.
 
+## 0.7.1 (2026-11-27)
+
+- **The repo moved** from `RoboLancers/frc-mentor` to `isriah/frc-mentor` (a transfer, so history and issues came along). Mentor feedback now files issues there, and the form link, plugin details and README point there. People who added the marketplace from GitHub re-add it from `isriah/frc-mentor`; anyone who needs the plugin or files feedback needs collaborator access. Mentor tools 0.2.1 only updates its repository link.
+
 ## Server: limits follow Eastern time (2026-11-27)
 
 - **Spending days and months start at midnight Eastern time** instead of UTC, with daylight saving handled: a student's daily limit resets at local midnight, and the monthly limit at local midnight on the 1st. The dashboard's "Spent today", "Spent this month", cost-per-day chart and roster use the same days. The zone is `TIME_ZONE` in `wrangler.jsonc` (default `America/New_York`). No extension update needed.

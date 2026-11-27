@@ -3,7 +3,7 @@
   "description": "FRC programming mentor for student robot code: reviews, style feedback, feature ideas, and design help without writing code for students.",
   "owner": {
     "name": "RoboLancers programming mentors",
-    "url": "https://github.com/robolancers"
+    "url": "https://github.com/isriah/frc-mentor"
   },
   "plugins": [
     {

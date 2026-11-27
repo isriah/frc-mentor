@@ -8,7 +8,7 @@
   "license": "UNLICENSED",
   "repository": {
     "type": "git",
-    "url": "https://github.com/RoboLancers/frc-mentor"
+    "url": "https://github.com/isriah/frc-mentor"
   },
   "engines": {
     "vscode": "^1.90.0"

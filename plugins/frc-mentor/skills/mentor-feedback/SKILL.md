@@ -36,5 +36,5 @@ These reports go to the team's mentors so they can fix the tool. They don't go t
    - **Filed:** give them the issue link.
    - **Not filed:** pass on the reason in plain words, and give them the form link the tool returned so they can paste the report themselves, or hand it to a mentor.
 
-   If they'd rather not file it now, give them the form link: https://github.com/RoboLancers/frc-mentor/issues/new?template=mentor-feedback.yml
+   If they'd rather not file it now, give them the form link: https://github.com/isriah/frc-mentor/issues/new?template=mentor-feedback.yml
 6. **Thank them briefly.** If the original answer really was wrong, correct it now, following your normal rules.

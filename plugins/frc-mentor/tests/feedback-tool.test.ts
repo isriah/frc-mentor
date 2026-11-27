@@ -10,7 +10,7 @@ describe('file_feedback tool', () => {
       return {
         value: {
           exitCode: 0,
-          stdout: 'https://github.com/RoboLancers/frc-mentor/issues/7\n',
+          stdout: 'https://github.com/isriah/frc-mentor/issues/7\n',
           stderr: '',
           isStdoutTruncated: false,
           isStderrTruncated: false,
@@ -20,10 +20,10 @@ describe('file_feedback tool', () => {
 
     const result = await $.tool.call({ tool: TOOL, title: 'Recommended Thread.sleep', body: 'Category: Technically wrong' })
 
-    expect(JSON.stringify(result)).toContain('Filed: https://github.com/RoboLancers/frc-mentor/issues/7')
+    expect(JSON.stringify(result)).toContain('Filed: https://github.com/isriah/frc-mentor/issues/7')
     expect(runs).toHaveLength(1)
     expect(runs[0]?.argv).toEqual([
-      'gh', 'issue', 'create', '--repo', 'RoboLancers/frc-mentor',
+      'gh', 'issue', 'create', '--repo', 'isriah/frc-mentor',
       '--title', 'Mentor feedback: Recommended Thread.sleep',
       '--label', 'mentor-feedback', '--body-file', '-',
     ])
