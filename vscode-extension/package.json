@@ -2,7 +2,7 @@
   "name": "frc-mentor",
   "displayName": "FRC Mentor",
   "description": "The team's AI programming mentor for robot code. Reviews code, explains it, and helps you plan, without writing it for you.",
-  "version": "0.1.3",
+  "version": "0.1.4",
   "publisher": "robolancers",
   "private": true,
   "license": "UNLICENSED",
@@ -18,7 +18,9 @@
     "Programming Languages"
   ],
   "main": "./dist/extension.js",
-  "activationEvents": [],
+  "activationEvents": [
+    "onStartupFinished"
+  ],
   "contributes": {
     "viewsContainers": {
       "activitybar": [
@@ -64,6 +66,11 @@
       {
         "command": "frcMentor.signOut",
         "title": "Sign out",
+        "category": "FRC Mentor"
+      },
+      {
+        "command": "frcMentor.checkForUpdates",
+        "title": "Check for updates",
         "category": "FRC Mentor"
       }
     ],

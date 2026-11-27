@@ -4,9 +4,10 @@ import { Updater } from './updates'
 import { MentorView, serverUrl } from './view'
 
 // The returned object is only for the integration test (test/integration).
-export function activate(context: vscode.ExtensionContext): { view: MentorView; runTool: typeof runTool } {
+export function activate(context: vscode.ExtensionContext): { view: MentorView; runTool: typeof runTool; updater: Updater } {
   const view = new MentorView(context)
-  new Updater(context, serverUrl).start()
+  const updater = new Updater(context, serverUrl)
+  updater.start()
   context.subscriptions.push(
     vscode.window.registerWebviewViewProvider('frcMentor.chat', view, { webviewOptions: { retainContextWhenHidden: true } }),
     vscode.commands.registerCommand('frcMentor.newConversation', () => view.newConversation()),
@@ -14,8 +15,9 @@ export function activate(context: vscode.ExtensionContext): { view: MentorView; 
     vscode.commands.registerCommand('frcMentor.askAboutSelection', () => view.focusForSelection()),
     vscode.commands.registerCommand('frcMentor.openDashboard', () => view.openDashboard()),
     vscode.commands.registerCommand('frcMentor.signOut', () => view.signOut()),
+    vscode.commands.registerCommand('frcMentor.checkForUpdates', () => updater.checkFromCommand()),
   )
-  return { view, runTool }
+  return { view, runTool, updater }
 }
 
 export function deactivate(): void {}
