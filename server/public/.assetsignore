@@ -1,0 +1,2 @@
+# Files here are served as static assets next to the Worker. extension/ is built by
+# scripts/build-extension-release.mjs and is git-ignored.

@@ -5,6 +5,9 @@
   "compatibility_date": "2026-08-01",
   "compatibility_flags": ["nodejs_compat"],
   "observability": { "enabled": true },
+  // The extension's newest build, at /extension/latest.json and /extension/frc-mentor.vsix.
+  // `npm run deploy` rebuilds it (scripts/build-extension-release.mjs).
+  "assets": { "directory": "./public", "binding": "ASSETS" },
   // Deletes conversations older than RETENTION_DAYS, plus expired sign-ins, once a day.
   "triggers": { "crons": ["17 7 * * *"] },
   "d1_databases": [
@@ -19,6 +22,8 @@
   "vars": {
     // GitHub usernames that are always mentors (comma-separated). Mentors add students in the dashboard.
     "MENTOR_GITHUB_LOGINS": "isriah",
+    // Members of this GitHub org can sign in as students without being added by hand. Empty: roster only.
+    "GITHUB_ORG": "RoboLancers",
     "MENTOR_MODEL": "claude-opus-5-5",
     "MENTOR_EFFORT": "medium",
     "SCREEN_MODEL": "claude-haiku-5-5",

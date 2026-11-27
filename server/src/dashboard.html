@@ -546,7 +546,7 @@ async function renderTranscript(panel, id) {
 // ---- Roster ----
 
 async function renderRoster() {
-  const users = await api('/users')
+  const [users, me] = await Promise.all([api('/users'), api('/me')])
   const login = h('input', { type: 'text', placeholder: 'GitHub username', 'aria-label': 'GitHub username', required: true })
   const label = h('input', { type: 'text', placeholder: 'Note, like "programming, 2nd year" (optional)', 'aria-label': 'Note', style: 'flex:1 1 240px' })
   const role = h('select', { 'aria-label': 'Role' }, h('option', { value: 'student' }, 'Student'), h('option', { value: 'mentor' }, 'Mentor'))
@@ -565,7 +565,9 @@ async function renderRoster() {
   main.replaceChildren(
     h('h2', {}, 'Add someone'),
     form,
-    h('p', { class: 'note' }, "Only people on this roster can sign in, with the GitHub account named here. Turning someone off signs them out everywhere."),
+    h('p', { class: 'note' }, me.githubOrg
+      ? `Members of the ${me.githubOrg} GitHub organization are added here as students the first time they sign in, and lose access when they leave the org. Add anyone else by hand. Turning someone off signs them out everywhere, even if they're in the org.`
+      : "Only people on this roster can sign in, with the GitHub account named here. Turning someone off signs them out everywhere."),
     h('h2', {}, 'Roster'),
     h('div', { class: 'card' }, table(
       [['GitHub'], ['Role'], ['Note'], ['Today', true], ['7 days', true], ['Chats (7d)', true], ['Flags', true], ['Daily limit', true], ['Last seen'], ['']],
@@ -575,7 +577,9 @@ async function renderRoster() {
         const note = h('input', { type: 'text', value: user.label || '', 'aria-label': `Note for ${user.github_login}`, style: 'width:100%;min-width:140px' })
         note.addEventListener('change', () => patch(user, { label: note.value }))
         return h('tr', { class: user.active ? null : 'inactive' },
-          h('td', {}, user.github_login, user.last_seen_at ? null : h('div', { class: 'note' }, 'hasn’t signed in yet')),
+          h('td', {}, user.github_login,
+            user.via_org ? h('div', { class: 'note' }, `via ${me.githubOrg || 'GitHub org'}`) : null,
+            user.last_seen_at ? null : h('div', { class: 'note' }, 'hasn’t signed in yet')),
           h('td', {}, h('select', { 'aria-label': `Role for ${user.github_login}`, onchange: event => patch(user, { role: event.target.value }) },
             h('option', { value: 'student', selected: user.role === 'student' }, 'Student'), h('option', { value: 'mentor', selected: user.role === 'mentor' }, 'Mentor'))),
           h('td', {}, note),

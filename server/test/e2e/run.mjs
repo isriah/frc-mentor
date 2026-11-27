@@ -6,7 +6,7 @@ import { spawn, spawnSync } from 'node:child_process'
 import { mkdirSync, rmSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { startMockServices } from './mock-services.mjs'
+import { ORG, ORG_MEMBERS, startMockServices } from './mock-services.mjs'
 
 const serverDir = join(dirname(fileURLToPath(import.meta.url)), '..', '..')
 const stateDir = join(serverDir, '.wrangler', 'e2e')
@@ -62,6 +62,7 @@ async function main() {
     `ANTHROPIC_BASE_URL=http://127.0.0.1:${MOCK_PORT}`,
     `GITHUB_API_URL=http://127.0.0.1:${MOCK_PORT}/github`,
     'MENTOR_GITHUB_LOGINS=mentor-one',
+    `GITHUB_ORG=${ORG}`,
     'DEV_LOGIN_ENABLED=true',
   ].join('\n'))
 
@@ -87,10 +88,19 @@ async function main() {
 
     // ---- Sign-in and roster ----
     const stranger = await call('/api/auth/github', { method: 'POST', body: { githubToken: 'gh-stranger' } })
-    check('someone not on the roster is turned away', stranger.status === 403 && stranger.json?.error === 'not_on_roster')
+    check('someone not on the roster or in the org is turned away', stranger.status === 403 && stranger.json?.error === 'not_in_org')
 
     const studentEarly = await call('/api/auth/github', { method: 'POST', body: { githubToken: 'gh-student' } })
-    check('a student is turned away before a mentor adds them', studentEarly.status === 403)
+    check('a student outside the org is turned away before a mentor adds them', studentEarly.status === 403)
+
+    const orgSignIn = await call('/api/auth/github', { method: 'POST', body: { githubToken: 'gh-org-member' } })
+    const orgHours = (new Date(`${orgSignIn.json?.expiresAt}Z`) - Date.now()) / 3_600_000
+    check('an org member signs in as a student without being added', orgSignIn.status === 200 && orgSignIn.json?.user?.role === 'student')
+    check("an org member's sign-in lasts a day, so membership is checked daily", orgHours > 23 && orgHours <= 24, `expiresAt ${orgSignIn.json?.expiresAt}`)
+    const orgToken = orgSignIn.json?.token
+
+    const install = await call('/install')
+    check('the install page names the org and this server', install.status === 200 && install.text.includes(ORG) && install.text.includes(`&quot;frcMentor.serverUrl&quot;: &quot;${BASE}&quot;`))
 
     const mentorSignIn = await call('/api/auth/github', { method: 'POST', body: { githubToken: 'gh-mentor' } })
     check('a mentor listed in MENTOR_GITHUB_LOGINS signs in', mentorSignIn.status === 200 && mentorSignIn.json?.user?.role === 'mentor')
@@ -217,6 +227,25 @@ async function main() {
     const off = await call(`/admin/api/users/${studentRow?.id}`, { cookie, method: 'PATCH', body: { active: false }, headers: adminHeaders })
     const afterOff = await call('/api/me', { token: studentToken })
     check('turning a student off signs them out', off.status === 200 && afterOff.status === 401)
+
+    // ---- GitHub org members ----
+    const orgRow = roster.json?.find(u => u.github_login === 'org-member')
+    check('the roster marks people who got in through the org', orgRow?.via_org === 1 && studentRow?.via_org === 0)
+    const orgMe = await call('/api/me', { token: orgToken })
+    check('the org member stays signed in for now', orgMe.status === 200)
+    await call(`/admin/api/users/${orgRow?.id}`, { cookie, method: 'PATCH', body: { active: false }, headers: adminHeaders })
+    const orgOff = await call('/api/auth/github', { method: 'POST', body: { githubToken: 'gh-org-member' } })
+    check('a mentor can turn off an org member, even while they are in the org', orgOff.status === 403 && orgOff.json?.error === 'turned_off')
+    await call(`/admin/api/users/${orgRow?.id}`, { cookie, method: 'PATCH', body: { active: true }, headers: adminHeaders })
+    ORG_MEMBERS.delete('org-member')
+    const orgLeft = await call('/api/auth/github', { method: 'POST', body: { githubToken: 'gh-org-member' } })
+    check('someone who leaves the org is turned away at their next sign-in', orgLeft.status === 403 && orgLeft.json?.error === 'not_in_org')
+    ORG_MEMBERS.add('org-member')
+    await call(`/admin/api/users/${studentRow?.id}`, { cookie, method: 'PATCH', body: { active: true }, headers: adminHeaders })
+    const added2 = await call('/api/auth/github', { method: 'POST', body: { githubToken: 'gh-student' } })
+    check('someone a mentor added signs in without being in the org, for a month', added2.status === 200 &&
+      (new Date(`${added2.json?.expiresAt}Z`) - Date.now()) / 86_400_000 > 29)
+    await call(`/admin/api/users/${studentRow?.id}`, { cookie, method: 'PATCH', body: { active: false }, headers: adminHeaders })
 
     const devLogin = await call('/api/auth/dev', { method: 'POST', body: { login: 'mentor-one' } })
     check('development sign-in works on localhost when enabled', devLogin.status === 200)

@@ -1,10 +1,14 @@
 export interface Env {
   DB: D1Database
+  // Static files in public/, including the extension's newest build.
+  ASSETS?: Fetcher
   ANTHROPIC_API_KEY: string
   // Tests point these at local mocks; leave unset in production.
   ANTHROPIC_BASE_URL?: string
   GITHUB_API_URL?: string
   MENTOR_GITHUB_LOGINS?: string
+  // Members of this GitHub org can sign in as students without a mentor adding them.
+  GITHUB_ORG?: string
   MENTOR_MODEL?: string
   MENTOR_EFFORT?: string
   SCREEN_MODEL?: string
@@ -28,6 +32,7 @@ export interface Config {
   maxContextTokens: number
   retentionDays: number
   mentorLogins: Set<string>
+  githubOrg: string | null
   githubApiUrl: string
 }
 
@@ -54,6 +59,7 @@ export function config(env: Env): Config {
         .map(login => login.trim().toLowerCase())
         .filter(Boolean),
     ),
+    githubOrg: env.GITHUB_ORG?.trim() || null,
     githubApiUrl: (env.GITHUB_API_URL?.trim() || 'https://api.github.com').replace(/\/+$/, ''),
   }
 }

@@ -11,6 +11,7 @@ server/src/generated/
 server/.wrangler/
 server/.dev.vars
 server/.env
+server/public/extension/
 vscode-extension/dist/
 vscode-extension/*.vsix
 vscode-extension/.vscode-test/

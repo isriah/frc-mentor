@@ -19,6 +19,8 @@ export interface User {
   disclosure_accepted_at: string | null
   created_at: string
   last_seen_at: string | null
+  // 1 when the person got in through GitHub org membership rather than a mentor adding them.
+  via_org: number
 }
 
 export interface Conversation {
@@ -101,6 +103,15 @@ export class Db {
     return (await this.findUserByLogin(login))!
   }
 
+  /** Adds a member of GITHUB_ORG as a student the first time they sign in. Null if the username is taken. */
+  async addOrgMember(githubId: number, login: string): Promise<User | null> {
+    await this.db
+      .prepare(`INSERT INTO users (github_login, github_id, role, via_org) VALUES (?, ?, 'student', 1) ON CONFLICT DO NOTHING`)
+      .bind(login, githubId)
+      .run()
+    return this.findRosterUser(githubId, login)
+  }
+
   async touchUser(userId: number): Promise<void> {
     await this.db.prepare("UPDATE users SET last_seen_at = datetime('now') WHERE id = ?").bind(userId).run()
   }
@@ -153,7 +164,7 @@ export class Db {
     const { results } = await this.db
       .prepare(
         `SELECT u.id, u.github_login, u.role, u.active, u.label, u.daily_limit_usd, u.disclosure_accepted_at,
-                u.created_at, u.last_seen_at,
+                u.created_at, u.last_seen_at, u.via_org,
                 (SELECT COALESCE(SUM(cost_usd), 0) FROM usage WHERE user_id = u.id AND created_at >= date('now')) AS cost_today,
                 (SELECT COALESCE(SUM(cost_usd), 0) FROM usage WHERE user_id = u.id AND created_at >= datetime('now', '-7 days')) AS cost_week,
                 (SELECT COUNT(*) FROM conversations WHERE user_id = u.id AND updated_at >= datetime('now', '-7 days')) AS conversations_week,

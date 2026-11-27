@@ -10,6 +10,8 @@ import { runTool } from './tools'
 const markdown = new MarkdownIt({ html: false, linkify: true })
 
 const CONVERSATION_KEY = 'frcMentor.conversation'
+// read:org lets the server check team membership when the server limits sign-in to a GitHub org.
+const GITHUB_SCOPES = ['read:user', 'read:org']
 const RENDER_INTERVAL_MS = 60
 const MAX_SELECTION_CHARS = 50_000
 
@@ -19,7 +21,7 @@ function tokenKey(server: string): string {
   return `frcMentor.token:${server}`
 }
 
-function serverUrl(): string | undefined {
+export function serverUrl(): string | undefined {
   const raw = vscode.workspace.getConfiguration('frcMentor').get<string>('serverUrl', '').trim()
   if (!/^https?:\/\/[^\s/]+/i.test(raw)) {
     return undefined
@@ -164,6 +166,7 @@ export class MentorView implements vscode.WebviewViewProvider {
         await this.extension.secrets.delete(tokenKey(server))
         this.api.setToken(undefined)
         this.setUser(undefined)
+        await this.signInQuietly()
       } else {
         this.setUser(undefined)
         this.signInError = (error as Error).message
@@ -192,13 +195,10 @@ export class MentorView implements vscode.WebviewViewProvider {
       if (devLogin) {
         result = await this.api.signInForDevelopment(devLogin)
       } else {
-        const session = await vscode.authentication.getSession('github', ['read:user'], { createIfNone: true })
+        const session = await vscode.authentication.getSession('github', GITHUB_SCOPES, { createIfNone: true })
         result = await this.api.signInWithGithub(session.accessToken)
       }
-      await this.extension.secrets.store(tokenKey(this.api.baseUrl), result.token)
-      this.api.setToken(result.token)
-      this.signInError = undefined
-      this.setUser(result.user)
+      await this.useSignIn(result)
       this.postState()
       this.postContext()
       if (this.phase === 'ready') {
@@ -207,6 +207,35 @@ export class MentorView implements vscode.WebviewViewProvider {
     } catch (error) {
       this.signInError = (error as Error).message
       this.postState()
+    }
+  }
+
+  private async useSignIn(result: { token: string; user: PublicUser }): Promise<void> {
+    await this.extension.secrets.store(tokenKey(this.api!.baseUrl), result.token)
+    this.api!.setToken(result.token)
+    this.signInError = undefined
+    this.setUser(result.user)
+  }
+
+  /**
+   * Signs in again with the GitHub sign-in VS Code already holds, without asking. Org members' sessions
+   * last a day, so this is how their membership gets rechecked. Returns whether it worked.
+   */
+  private async signInQuietly(): Promise<boolean> {
+    if (!this.api || vscode.workspace.getConfiguration('frcMentor').get<string>('devLogin', '').trim()) {
+      return false
+    }
+    try {
+      const session = await vscode.authentication.getSession('github', GITHUB_SCOPES, { silent: true })
+      if (!session) {
+        return false
+      }
+      await this.useSignIn(await this.api.signInWithGithub(session.accessToken))
+      return true
+    } catch (error) {
+      // Show why, such as having left the org, on the sign-in screen.
+      this.signInError = (error as Error).message
+      return false
     }
   }
 
@@ -402,8 +431,13 @@ export class MentorView implements vscode.WebviewViewProvider {
         this.post({ type: 'notice', kind: 'notice', html: markdown.render('Stopped.') })
       } else if (error instanceof ApiError && error.status === 401) {
         await this.extension.secrets.delete(tokenKey(this.api.baseUrl))
+        this.api.setToken(undefined)
         this.setUser(undefined)
-        this.signInError = 'Your sign-in expired. Sign in again.'
+        if (await this.signInQuietly()) {
+          this.post({ type: 'notice', kind: 'notice', html: markdown.render('Your sign-in was renewed. Send your message again.') })
+        } else {
+          this.signInError ??= 'Your sign-in expired. Sign in again.'
+        }
       } else if (error instanceof ApiError && error.code === 'disclosure') {
         await this.refresh()
       } else {

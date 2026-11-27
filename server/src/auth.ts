@@ -4,6 +4,9 @@ import { HttpError, json, readJson } from './http'
 
 export const DASHBOARD_COOKIE = 'fm_session'
 const EXTENSION_SESSION_DAYS = 30
+// People who got in through the GitHub org sign in again every day, which checks they're still members.
+// The extension does that quietly with the GitHub sign-in VS Code already holds.
+const ORG_SESSION_DAYS = 1
 const DASHBOARD_SESSION_DAYS = 1
 export const API_TOKEN_DAYS = 90
 
@@ -49,9 +52,9 @@ export function publicUser(user: User) {
   return { login: user.github_login, role: user.role, disclosureAccepted: user.disclosure_accepted_at !== null }
 }
 
-async function issueExtensionSession(db: Db, user: User): Promise<Response> {
+async function issueExtensionSession(db: Db, user: User, days = EXTENSION_SESSION_DAYS): Promise<Response> {
   const token = randomToken()
-  const expiresAt = await db.createSession(user.id, 'extension', await sha256(token), EXTENSION_SESSION_DAYS)
+  const expiresAt = await db.createSession(user.id, 'extension', await sha256(token), days)
   await db.touchUser(user.id)
   return json({ token, expiresAt, user: publicUser(user) })
 }
@@ -62,6 +65,41 @@ function notOnRoster(login: string): HttpError {
     'not_on_roster',
     `GitHub account "${login}" isn't on the FRC Mentor roster. Ask a team mentor to add it in the mentor dashboard.`,
   )
+}
+
+function notInOrg(login: string, org: string): HttpError {
+  return new HttpError(
+    403,
+    'not_in_org',
+    `GitHub account "${login}" isn't a member of the ${org} GitHub organization. Ask a team mentor to invite you, or to add you in the mentor dashboard.`,
+  )
+}
+
+function turnedOff(login: string): HttpError {
+  return new HttpError(403, 'turned_off', `A team mentor has turned off FRC Mentor for "${login}". Ask them if you think that's a mistake.`)
+}
+
+/** Whether the person behind a GitHub token is an active member of the org. Needs the read:org scope. */
+async function isOrgMember(apiUrl: string, githubToken: string, org: string): Promise<boolean> {
+  const response = await fetch(`${apiUrl}/user/memberships/orgs/${encodeURIComponent(org)}`, {
+    headers: { authorization: `Bearer ${githubToken}`, accept: 'application/vnd.github+json', 'user-agent': 'frc-mentor-server' },
+  })
+  if (response.status === 404) {
+    return false
+  }
+  if (response.status === 401 || response.status === 403) {
+    // A sign-in from before read:org was requested, or an org that hasn't approved VS Code's GitHub sign-in.
+    throw new HttpError(
+      403,
+      'org_check_failed',
+      `GitHub wouldn't confirm your ${org} membership. Sign out of FRC Mentor and sign in again, and allow access to your organizations. If that doesn't help, ask a team mentor: the ${org} org may need to approve VS Code's GitHub sign-in.`,
+    )
+  }
+  if (!response.ok) {
+    throw new HttpError(502, 'github_unavailable', `Couldn't reach GitHub to check your ${org} membership (status ${response.status}).`)
+  }
+  const membership = (await response.json()) as { state?: unknown }
+  return membership.state === 'active'
 }
 
 /** POST /api/auth/github: trades the GitHub token VS Code holds for an FRC Mentor session. */
@@ -90,10 +128,22 @@ export async function signInWithGithub(request: Request, env: Env, db: Db): Prom
   }
 
   let user: User | null
+  let days = EXTENSION_SESSION_DAYS
   if (settings.mentorLogins.has(github.login.toLowerCase())) {
     user = await db.ensureMentor(github.id, github.login)
   } else {
     user = await db.findRosterUser(github.id, github.login)
+    if (user && !user.active) {
+      throw turnedOff(github.login)
+    }
+    // People a mentor added stay in regardless of the org. Everyone else needs current membership.
+    if (settings.githubOrg && (!user || user.via_org)) {
+      if (!(await isOrgMember(settings.githubApiUrl, body.githubToken, settings.githubOrg))) {
+        throw notInOrg(github.login, settings.githubOrg)
+      }
+      user ??= await db.addOrgMember(github.id, github.login)
+      days = ORG_SESSION_DAYS
+    }
   }
   if (!user || !user.active) {
     throw notOnRoster(github.login)
@@ -102,7 +152,7 @@ export async function signInWithGithub(request: Request, env: Env, db: Db): Prom
     await db.linkGithub(user.id, github.id, github.login)
     user = (await db.getUser(user.id))!
   }
-  return issueExtensionSession(db, user)
+  return issueExtensionSession(db, user, days)
 }
 
 /** POST /api/auth/dev: signs in a roster user by name. Development only, on localhost only. */

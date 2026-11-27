@@ -2,6 +2,12 @@
 
 Bump `version` in `plugins/frc-mentor/.claude-plugin/plugin.json` with every change you want users to receive. Users stay on their installed version until it changes.
 
+## Standalone extension 0.1.2 (2026-11-27)
+
+- **Sign in with your GitHub org:** with `GITHUB_ORG` set, active members of that org sign in as students without a mentor adding them. Their sign-in lasts a day and the extension renews it quietly, so people who leave the org lose access within a day. People a mentor adds by hand still get in, and anyone a mentor turns off stays out. The extension now asks GitHub for `read:org` so the server can check membership; people signed in before this sign in once more. New database migration `0003_org_members.sql`.
+- **The extension updates itself:** `npm run deploy` now packages the extension and publishes it on the server (`/extension/latest.json`, `/extension/frc-mentor.vsix`). Installed copies check at startup and every 6 hours, install a newer version, and ask to reload.
+- **Install page** at `/install`: the download, the steps, and the settings line with the server's address.
+
 ## Standalone extension 0.1.1 (2026-11-27)
 
 - **Quieter steps:** the "Reading ...", "Searching ..." lines the mentor shows while it works now fold into one line per group, like "9 steps · Reading DrivetrainConstants.java". Click it to see every step.

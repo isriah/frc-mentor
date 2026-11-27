@@ -11,6 +11,44 @@ const SIGNED_OUT_PAGE = `<!doctype html><html lang="en"><head><meta charset="utf
 @media (prefers-color-scheme:dark){body{color:#e6edf3;background:#0d1117}}code{font-size:.9em}</style></head>
 <body><h1>FRC Mentor dashboard</h1><p>Open the dashboard from VS Code: run <code>FRC Mentor: Open mentor dashboard</code> from the Command Palette while signed in as a mentor.</p></body></html>`
 
+function escapeHtml(text: string): string {
+  return text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')
+}
+
+/** The page mentors send students: download the extension, install it, point it here, sign in. */
+async function installPage(env: Env, url: URL): Promise<Response> {
+  const latest = await env.ASSETS?.fetch(new URL('/extension/latest.json', url.origin))
+  const version = latest?.ok ? ((await latest.json()) as { version?: string }).version : undefined
+  const settings = config(env)
+  const setting = escapeHtml(`"frcMentor.serverUrl": "${url.origin}"`)
+  const who = settings.githubOrg
+    ? `a member of the <strong>${escapeHtml(settings.githubOrg)}</strong> GitHub organization, or added by a team mentor`
+    : 'on the roster (ask a team mentor to add your GitHub username)'
+  const download = version
+    ? `<a class="button" href="/extension/frc-mentor.vsix" download="frc-mentor-${escapeHtml(version)}.vsix">Download FRC Mentor ${escapeHtml(version)}</a>`
+    : '<p><strong>The extension isn\'t published on this server yet.</strong> A mentor needs to run <code>npm run deploy</code>.</p>'
+  const page = `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Install FRC Mentor</title><style>
+:root{color-scheme:light dark;--ink:#1f2328;--ink-2:#59636e;--bg:#fff;--card:#f6f8fa;--accent:#0969da}
+@media (prefers-color-scheme:dark){:root{--ink:#e6edf3;--ink-2:#9198a1;--bg:#0d1117;--card:#161b22;--accent:#4493f8}}
+body{font:16px/1.55 system-ui,sans-serif;max-width:40rem;margin:8vh auto;padding:0 16px;color:var(--ink);background:var(--bg)}
+h1{font-size:1.6em;margin-bottom:.2em}.sub{color:var(--ink-2);margin-top:0}
+.button{display:inline-block;background:var(--accent);color:#fff;text-decoration:none;padding:10px 18px;border-radius:6px;font-weight:600;margin:8px 0 16px}
+ol li{margin:10px 0}code{background:var(--card);padding:1px 5px;border-radius:4px;font-size:.92em;overflow-wrap:anywhere}
+.note{background:var(--card);padding:10px 14px;border-radius:6px;color:var(--ink-2);font-size:.95em}
+</style></head><body>
+<h1>FRC Mentor</h1><p class="sub">The team's AI programming mentor, inside WPILib VS Code.</p>
+${download}
+<ol>
+<li>Open WPILib VS Code. In the Extensions view (<code>Ctrl+Shift+X</code>), open the <code>...</code> menu, choose <strong>Install from VSIX...</strong>, and pick the file you downloaded.</li>
+<li>Press <code>Ctrl+Shift+P</code>, run <strong>Preferences: Open User Settings (JSON)</strong>, and add this line inside the braces:<br><code>${setting}</code></li>
+<li>Click the <strong>FRC Mentor</strong> icon in the left-hand bar (a speech bubble with a robot face), choose <strong>Sign in with GitHub</strong>, and allow access when GitHub asks. You need to be ${who}.</li>
+</ol>
+<p class="note">You only do this once. After that, FRC Mentor updates itself and asks you to reload VS Code when a new version is ready. <a href="/privacy">Privacy notice</a></p>
+</body></html>`
+  return new Response(page, { headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store' } })
+}
+
 function requireUser(user: AuthedUser | null): AuthedUser {
   if (!user) {
     throw new HttpError(401, 'signed_out', 'Sign in again.')
@@ -32,6 +70,9 @@ async function route(request: Request, env: Env, ctx: ExecutionContext): Promise
   }
   if (path === '/privacy' && method === 'GET') {
     return new Response(PRIVACY_NOTICE, { headers: { 'content-type': 'text/plain; charset=utf-8' } })
+  }
+  if (path === '/install' && method === 'GET') {
+    return installPage(env, url)
   }
 
   // ---- Extension API ----

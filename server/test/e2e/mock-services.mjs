@@ -6,7 +6,12 @@ export const GITHUB_USERS = {
   'gh-mentor': { id: 2002, login: 'mentor-one' },
   'gh-student': { id: 1001, login: 'student-one' },
   'gh-stranger': { id: 3003, login: 'not-on-roster' },
+  'gh-org-member': { id: 4004, login: 'org-member' },
 }
+
+// Active members of the test org (GITHUB_ORG). The test removes people to check they lose access.
+export const ORG = 'TestRobotics'
+export const ORG_MEMBERS = new Set(['org-member'])
 
 const LONG_JAVA = '```java\npublic void stop() {\n  motor.set(0);\n  isRunning = false;\n}\n```'
 
@@ -88,6 +93,15 @@ export function startMockServices(port) {
       const user = GITHUB_USERS[token]
       res.writeHead(user ? 200 : 401, { 'content-type': 'application/json' })
       res.end(JSON.stringify(user ?? { message: 'Bad credentials' }))
+      return
+    }
+
+    if (url.pathname === `/github/user/memberships/orgs/${ORG}`) {
+      const token = (req.headers.authorization ?? '').replace(/^Bearer\s+/i, '')
+      const user = GITHUB_USERS[token]
+      const member = user && ORG_MEMBERS.has(user.login)
+      res.writeHead(member ? 200 : 404, { 'content-type': 'application/json' })
+      res.end(JSON.stringify(member ? { state: 'active', role: 'member', organization: { login: ORG } } : { message: 'Not Found' }))
       return
     }
 

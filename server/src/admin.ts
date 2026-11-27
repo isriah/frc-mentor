@@ -317,7 +317,7 @@ export async function handleAdmin(request: Request, env: Env, db: Db, me: Authed
   let match: RegExpExecArray | null
 
   if (path === '/me' && method === 'GET') {
-    return json({ login: me.github_login, id: me.id })
+    return json({ login: me.github_login, id: me.id, githubOrg: config(env).githubOrg })
   }
   if (path === '/overview' && method === 'GET') {
     return overview(env, d1, url)

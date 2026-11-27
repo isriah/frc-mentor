@@ -7,7 +7,8 @@
   "scripts": {
     "bundle": "node ../scripts/build-mentor-bundle.mjs",
     "dev": "npm run bundle && wrangler dev --local",
-    "deploy": "npm run bundle && wrangler deploy",
+    "release:extension": "node ../scripts/build-extension-release.mjs",
+    "deploy": "npm run bundle && npm run release:extension && wrangler deploy",
     "db:migrate:local": "wrangler d1 migrations apply frc-mentor --local",
     "db:migrate:remote": "wrangler d1 migrations apply frc-mentor --remote",
     "typecheck": "npm run bundle && tsc --noEmit -p tsconfig.json",

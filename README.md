@@ -273,7 +273,7 @@ Conversations are deleted after `RETENTION_DAYS` (365 by default) by a daily job
    npx wrangler d1 create frc-mentor
    ```
 
-   Put the printed `database_id` in `wrangler.jsonc`, and your GitHub username in `MENTOR_GITHUB_LOGINS` (other mentors can be added in the dashboard later). Then:
+   Put the printed `database_id` in `wrangler.jsonc`, your GitHub username in `MENTOR_GITHUB_LOGINS` (other mentors can be added in the dashboard later), and your team's GitHub organization in `GITHUB_ORG` (or leave it empty to allow only people on the roster). Run `npm install` in `vscode-extension/` too, since the deploy packages the extension. Then:
 
    ```bash
    npm run db:migrate:remote
@@ -281,16 +281,10 @@ Conversations are deleted after `RETENTION_DAYS` (365 by default) by a daily job
    npm run deploy
    ```
 
-   Optionally `npx wrangler secret put ALERT_WEBHOOK_URL` with a Discord webhook from a mentors-only channel. The deploy prints the server's address, like `https://frc-mentor.<you>.workers.dev`.
+   On Windows, if PowerShell says running scripts is disabled, use `npx.cmd` instead of `npx`. Optionally `npx wrangler secret put ALERT_WEBHOOK_URL` with a Discord webhook from a mentors-only channel. The deploy prints the server's address, like `https://frc-mentor.<you>.workers.dev`.
 3. **Privacy notice.** Fill in the bracketed parts of `server/PRIVACY.md` with the school, then redeploy.
-4. **Extension.** From `vscode-extension/`: `npm install`, then `npm run package`. It makes `frc-mentor-0.1.0.vsix`. Students install it in WPILib's VS Code: Extensions view (`Ctrl+Shift+X`), the `...` menu, **Install from VSIX...**.
-5. **Point the robot project at the server.** Commit this to the robot repo's `.vscode/settings.json`:
-
-   ```json
-   { "frcMentor.serverUrl": "https://frc-mentor.<you>.workers.dev" }
-   ```
-
-6. **Roster.** Install the extension yourself, open the FRC Mentor panel (the speech-bubble icon in the activity bar), and sign in with GitHub. Run **FRC Mentor: Open mentor dashboard** from the Command Palette, then add each student's GitHub username on the **Roster** tab.
+4. **Install it.** Send students to `https://frc-mentor.<you>.workers.dev/install`. The page has the download, the install steps, and the settings line with this server's address. Install it yourself the same way.
+5. **Who can sign in.** With `GITHUB_ORG` set, active members of that organization get in as students the first time they sign in, and lose access when they leave it (their sign-in lasts a day, and the extension renews it quietly, which rechecks membership). Add anyone else, such as a mentor outside the org, on the dashboard's **Roster** tab: sign in to the FRC Mentor panel, run **FRC Mentor: Open mentor dashboard** from the Command Palette. Turning someone off there keeps them out even if they're in the org. If sign-ins fail with "GitHub wouldn't confirm your membership", the org restricts third-party apps: an org owner approves **Visual Studio Code** under the org's **Settings → Third-party access → OAuth app policy**.
 
 Students then open the panel, sign in with GitHub, and accept the notice. Selecting code before asking attaches it, like the Claude Code extension; right-click a selection and choose **Ask the mentor about this**, too.
 
@@ -308,7 +302,7 @@ Students then open the panel, sign in with GitHub, and accept the notice. Select
 ### Updating
 
 - **Mentor behavior** (`mentor.md`, skills, `server/prompts/`, or `MENTOR_MODEL` and `MENTOR_EFFORT`): run `npm run deploy` in `server/`. Nothing to reinstall. Changes apply to **new conversations**: a conversation keeps the prompt, tools, model and effort it started with, because changing them partway through restarts the prompt cache and invalidates the model's earlier reasoning. Students get the update when they press **New conversation**.
-- **The extension itself:** bump `version` in `vscode-extension/package.json`, run `npm run package`, and have students install the new `.vsix`.
+- **The extension itself:** bump `version` in `vscode-extension/package.json` and run `npm run deploy` in `server/`. The deploy packages the extension and publishes it at `/extension/`. Installed copies check the server when VS Code starts and every 6 hours, install a newer version themselves, and ask the student to reload. WPILib's VS Code turns off Marketplace update checks, which is why the extension checks its own server.
 
 ### Develop and test
 
