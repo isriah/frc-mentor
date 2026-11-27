@@ -1,8 +1,9 @@
 import { API_TOKEN_DAYS, randomToken, sha256, type AuthedUser } from './auth'
 import type { Db, Role } from './db'
-import { config, type Env } from './env'
+import { config, EFFORTS, type Env } from './env'
 import { toolActivity } from './history'
 import { HttpError, json, optionalString, readJson } from './http'
+import { liveConfig, MODEL_CHOICES, normalizeSetting, SETTING_KEYS, type SettingKey } from './settings'
 
 // The mentor API behind the dashboard and the frc-mentor-tools report skill.
 
@@ -26,9 +27,9 @@ function clip(text: string | null, max: number): string | null {
   return text && text.length > max ? `${text.slice(0, max)}... (${text.length - max} more characters)` : text
 }
 
-async function overview(env: Env, d1: D1Database, url: URL): Promise<Response> {
+async function overview(env: Env, db: Db, d1: D1Database, url: URL): Promise<Response> {
   const period = days(url, 30)
-  const settings = config(env)
+  const settings = await liveConfig(env, db)
   const range = since(period)
   const totals = await d1
     .prepare(
@@ -85,6 +86,46 @@ async function overview(env: Env, d1: D1Database, url: URL): Promise<Response> {
     byPurpose,
     topStudents,
   })
+}
+
+/** GET /admin/api/settings: the live values, where each comes from, the choices, and recent changes. */
+async function getSettings(env: Env, db: Db): Promise<Response> {
+  const defaults = config(env)
+  const live = await liveConfig(env, db)
+  const saved = Object.fromEntries((await db.settingDetails()).map(row => [row.key, row]))
+  const entry = (key: SettingKey, value: string | number, fallback: string | number) => ({
+    value,
+    default: fallback,
+    changedBy: saved[key]?.updated_by ?? null,
+    changedAt: saved[key]?.updated_at ?? null,
+    fromDashboard: key in saved,
+  })
+  return json({
+    settings: {
+      mentor_model: entry('mentor_model', live.mentorModel, defaults.mentorModel),
+      mentor_effort: entry('mentor_effort', live.mentorEffort, defaults.mentorEffort),
+      daily_limit_usd: entry('daily_limit_usd', live.dailyLimitUsd, defaults.dailyLimitUsd),
+      monthly_limit_usd: entry('monthly_limit_usd', live.monthlyLimitUsd, defaults.monthlyLimitUsd),
+    },
+    choices: { models: MODEL_CHOICES, efforts: EFFORTS },
+    history: await db.settingHistory(20),
+  })
+}
+
+/** PATCH /admin/api/settings: { key: value } to change, { key: null } to go back to the default. */
+async function updateSettings(request: Request, env: Env, db: Db, me: AuthedUser): Promise<Response> {
+  const body = await readJson(request)
+  const changes: [SettingKey, string | null][] = []
+  for (const [key, value] of Object.entries(body)) {
+    if (!SETTING_KEYS.includes(key as SettingKey)) {
+      throw new HttpError(400, 'bad_setting', `There's no setting called ${key}.`)
+    }
+    changes.push([key as SettingKey, value === null ? null : normalizeSetting(key as SettingKey, value)])
+  }
+  for (const [key, value] of changes) {
+    await db.setSetting(key, value, me.id)
+  }
+  return getSettings(env, db)
 }
 
 async function addUser(request: Request, db: Db): Promise<Response> {
@@ -320,7 +361,13 @@ export async function handleAdmin(request: Request, env: Env, db: Db, me: Authed
     return json({ login: me.github_login, id: me.id, githubOrg: config(env).githubOrg })
   }
   if (path === '/overview' && method === 'GET') {
-    return overview(env, d1, url)
+    return overview(env, db, d1, url)
+  }
+  if (path === '/settings' && method === 'GET') {
+    return getSettings(env, db)
+  }
+  if (path === '/settings' && method === 'PATCH') {
+    return updateSettings(request, env, db, me)
   }
   if (path === '/users' && method === 'GET') {
     return json(await db.rosterSummary())

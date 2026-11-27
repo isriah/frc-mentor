@@ -425,6 +425,46 @@ export class Db {
     return row!.id
   }
 
+  // ---- Dashboard settings ----
+
+  async getSettings(): Promise<Record<string, string>> {
+    const { results } = await this.db.prepare('SELECT key, value FROM settings').all<{ key: string; value: string }>()
+    return Object.fromEntries(results.map(row => [row.key, row.value]))
+  }
+
+  /** The saved settings with who changed each one last, for the dashboard. */
+  async settingDetails(): Promise<{ key: string; value: string; updated_at: string; updated_by: string | null }[]> {
+    const { results } = await this.db
+      .prepare('SELECT s.key, s.value, s.updated_at, u.github_login AS updated_by FROM settings s LEFT JOIN users u ON u.id = s.updated_by')
+      .all<{ key: string; value: string; updated_at: string; updated_by: string | null }>()
+    return results
+  }
+
+  /** Saves a setting, or with value null goes back to the wrangler.jsonc default, and records the change. */
+  async setSetting(key: string, value: string | null, userId: number): Promise<void> {
+    const write =
+      value === null
+        ? this.db.prepare('DELETE FROM settings WHERE key = ?').bind(key)
+        : this.db
+            .prepare(
+              `INSERT INTO settings (key, value, updated_by) VALUES (?, ?, ?)
+               ON CONFLICT (key) DO UPDATE SET value = excluded.value, updated_by = excluded.updated_by, updated_at = datetime('now')`,
+            )
+            .bind(key, value, userId)
+    await this.db.batch([write, this.db.prepare('INSERT INTO setting_changes (key, value, user_id) VALUES (?, ?, ?)').bind(key, value, userId)])
+  }
+
+  async settingHistory(limit: number): Promise<Record<string, unknown>[]> {
+    const { results } = await this.db
+      .prepare(
+        `SELECT c.key, c.value, c.created_at, u.github_login AS changed_by
+           FROM setting_changes c LEFT JOIN users u ON u.id = c.user_id ORDER BY c.id DESC LIMIT ?`,
+      )
+      .bind(limit)
+      .all()
+    return results
+  }
+
   // ---- Notes ----
 
   async getNotes(userId: number): Promise<string | null> {

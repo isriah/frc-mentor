@@ -115,6 +115,9 @@ async function main() {
     check('the dashboard link works only once', reused.status === 403)
     const page = await call('/admin', { cookie })
     check('the dashboard page loads for the mentor', page.status === 200 && page.text.includes('FRC Mentor dashboard') && page.text.includes('renderOverview'))
+    let scriptError = ''
+    try { new Function(/<script>([\s\S]*)<\/script>/.exec(page.text)?.[1] ?? '') } catch (error) { scriptError = error.message }
+    check("the dashboard's script has no syntax errors", scriptError === '', scriptError)
     const anonymousPage = await call('/admin')
     check('the dashboard page shows no data without a sign-in', anonymousPage.status === 200 && !anonymousPage.text.includes('renderOverview'))
 
@@ -223,6 +226,32 @@ async function main() {
     const token = await call('/admin/api/tokens', { cookie, method: 'POST', body: { label: 'e2e' }, headers: adminHeaders })
     const exported = await call('/admin/api/export?days=7', { token: token.json?.token })
     check('a report token can export the week', exported.status === 200 && exported.json?.conversations?.length === 1 && exported.json.flags.length >= 3)
+
+    // ---- Dashboard settings ----
+    const defaults = await call('/admin/api/settings', { cookie })
+    check('settings start from the server defaults', defaults.json?.settings?.mentor_model?.value === 'claude-opus-5-5' &&
+      defaults.json.settings.daily_limit_usd.value === 2 && defaults.json.settings.mentor_model.fromDashboard === false)
+    const badModel = await call('/admin/api/settings', { cookie, method: 'PATCH', body: { mentor_model: 'gpt-5' }, headers: adminHeaders })
+    const badLimit = await call('/admin/api/settings', { cookie, method: 'PATCH', body: { daily_limit_usd: -1 }, headers: adminHeaders })
+    check('settings refuse unknown models and negative limits', badModel.status === 400 && badLimit.status === 400)
+    const studentNoHeader = await call('/admin/api/settings', { token: studentToken, method: 'PATCH', body: { mentor_model: 'claude-haiku-5-5' }, headers: adminHeaders })
+    check("a student can't change settings", studentNoHeader.status === 401 || studentNoHeader.status === 403)
+    const changed = await call('/admin/api/settings', { cookie, method: 'PATCH', body: { mentor_model: 'claude-sonnet-5-5', mentor_effort: 'low', daily_limit_usd: '3.5' }, headers: adminHeaders })
+    check('a mentor changes the model, effort and daily limit', changed.status === 200 && changed.json?.settings?.mentor_model?.value === 'claude-sonnet-5-5' &&
+      changed.json.settings.mentor_model.changedBy === 'mentor-one' && changed.json.history.length === 3)
+    const meAfter = await call('/api/me', { token: studentToken })
+    check('a new daily limit applies right away', meAfter.json?.dailyLimitUsd === 3.5)
+    const before = requests.filter(r => r.body.stream).length
+    const newConversation = await call('/api/conversations', { token: studentToken, method: 'POST', body: { workspace: '321-Rebuilt-2026' } })
+    await turn(studentToken, newConversation.json?.id, { message: 'what does a command do?' })
+    const sonnetCall = requests.filter(r => r.body.stream)[before]?.body
+    check('a new conversation uses the new model and effort', sonnetCall?.model === 'claude-sonnet-5-5' && sonnetCall?.output_config?.effort === 'low', `${sonnetCall?.model} ${sonnetCall?.output_config?.effort}`)
+    const oldBefore = requests.filter(r => r.body.stream).length
+    await turn(studentToken, conversationId, { message: 'thanks!' })
+    check('a conversation already going keeps its model', requests.filter(r => r.body.stream)[oldBefore]?.body?.model === 'claude-opus-5-5')
+    const reset = await call('/admin/api/settings', { cookie, method: 'PATCH', body: { mentor_model: null, mentor_effort: null, daily_limit_usd: null }, headers: adminHeaders })
+    check('settings go back to the defaults', reset.json?.settings?.mentor_model?.value === 'claude-opus-5-5' && reset.json.settings.mentor_model.fromDashboard === false &&
+      reset.json.history[0]?.value === null)
 
     const off = await call(`/admin/api/users/${studentRow?.id}`, { cookie, method: 'PATCH', body: { active: false }, headers: adminHeaders })
     const afterOff = await call('/api/me', { token: studentToken })

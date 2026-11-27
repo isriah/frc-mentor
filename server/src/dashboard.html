@@ -160,6 +160,11 @@
   .notes { white-space: pre-wrap; background: var(--wash); border-radius: 8px; padding: 10px 12px; }
   form.inline { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
   .error { color: var(--critical); }
+  .settings { display: grid; grid-template-columns: minmax(140px, max-content) 1fr; gap: 14px 18px; align-items: start; }
+  .settings > label { font-weight: 600; padding-top: 6px; }
+  .settings .field { display: flex; flex-direction: column; gap: 4px; }
+  .settings .field > :first-child { max-width: 320px; }
+  @media (max-width: 560px) { .settings { grid-template-columns: 1fr; gap: 4px; } .settings > label { padding-top: 10px; } }
   .empty { color: var(--muted); padding: 24px 0; text-align: center; }
   .secret { font-family: ui-monospace, Consolas, monospace; background: var(--wash); padding: 8px 10px; border-radius: 6px; overflow-wrap: anywhere; }
   .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
@@ -174,6 +179,7 @@
     <button data-tab="conversations">Conversations</button>
     <button data-tab="roster">Roster</button>
     <button data-tab="reports">Reports</button>
+    <button data-tab="settings">Settings</button>
   </nav>
   <div class="who"><span id="me"></span><button class="link" id="sign-out">Sign out</button></div>
 </header>
@@ -294,6 +300,7 @@ async function render() {
     else if (state.tab === 'conversations') await renderConversations()
     else if (state.tab === 'roster') await renderRoster()
     else if (state.tab === 'reports') await renderReports()
+    else if (state.tab === 'settings') await renderSettings()
   } catch (error) {
     showError(error)
   }
@@ -592,6 +599,77 @@ async function renderRoster() {
             h('button', { class: 'link', onclick: () => patch(user, { active: !user.active }) }, user.active ? 'Turn off' : 'Turn on'))))
       }),
       { empty: 'No one on the roster yet.' })))
+}
+
+// ---- Settings ----
+
+const SETTING_LABELS = {
+  mentor_model: 'Model',
+  mentor_effort: 'Effort',
+  daily_limit_usd: 'Daily limit per student',
+  monthly_limit_usd: 'Monthly team limit',
+}
+
+function settingText(key, value, choices) {
+  if (value === null || value === undefined) return 'default'
+  if (key === 'mentor_model') return (choices.models.find(m => m.id === value) || {}).label || value
+  if (key.endsWith('_usd')) return money(Number(value))
+  return String(value)
+}
+
+async function renderSettings() {
+  const data = await api('/settings')
+  const { settings, choices } = data
+  const message = h('span', { class: 'note' })
+  const inputs = {
+    mentor_model: h('select', { id: 'set-model' }, choices.models.map(m => h('option', { value: m.id, selected: settings.mentor_model.value === m.id }, `${m.label} · ${m.note}`))),
+    mentor_effort: h('select', { id: 'set-effort' }, choices.efforts.map(e => h('option', { value: e, selected: settings.mentor_effort.value === e }, e))),
+    daily_limit_usd: h('input', { id: 'set-daily', type: 'number', min: '0', step: '0.5', value: settings.daily_limit_usd.value, style: 'width:120px' }),
+    monthly_limit_usd: h('input', { id: 'set-monthly', type: 'number', min: '0', step: '5', value: settings.monthly_limit_usd.value, style: 'width:120px' }),
+  }
+  const help = {
+    mentor_model: 'Applies to new conversations. Conversations already going keep the model they started with.',
+    mentor_effort: 'How hard the model thinks before answering. Higher is slower and costs more. Applies to new conversations.',
+    daily_limit_usd: 'Estimated dollars each student can use per day (UTC). A limit set for one student on the Roster tab overrides this.',
+    monthly_limit_usd: 'Estimated dollars for the whole team per month (UTC). Your workspace spend limit in the Claude Console is the hard cap.',
+  }
+  const save = async changes => {
+    try {
+      await api('/settings', { method: 'PATCH', body: JSON.stringify(changes) })
+      render()
+    } catch (error) { message.textContent = error.message; message.className = 'error' }
+  }
+  const rows = Object.keys(SETTING_LABELS).flatMap(key => {
+    const s = settings[key]
+    const origin = s.fromDashboard
+      ? [`Changed by ${s.changedBy || 'a mentor'} ${when(s.changedAt)}. Default: ${settingText(key, s.default, choices)}. `,
+         h('button', { class: 'link', type: 'button', onclick: () => save({ [key]: null }) }, 'Use default')]
+      : [`Default from the server's settings.`]
+    return [
+      h('label', { for: inputs[key].id }, SETTING_LABELS[key]),
+      h('div', { class: 'field' }, inputs[key], h('div', { class: 'note' }, help[key]), h('div', { class: 'note' }, origin)),
+    ]
+  })
+  const form = h('form', { onsubmit: event => {
+    event.preventDefault()
+    const changes = {}
+    for (const key of Object.keys(inputs)) {
+      if (String(inputs[key].value) !== String(settings[key].value)) changes[key] = inputs[key].value
+    }
+    if (Object.keys(changes).length === 0) { message.textContent = 'Nothing changed.'; message.className = 'note'; return }
+    save(changes)
+  } },
+    h('div', { class: 'settings' }, rows),
+    h('div', { style: 'display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:16px' }, h('button', { class: 'btn primary', type: 'submit' }, 'Save changes'), message))
+  main.replaceChildren(
+    h('h2', {}, 'Mentor settings'),
+    h('div', { class: 'card' }, form),
+    h('h2', {}, 'Recent changes'),
+    h('div', { class: 'card' }, table([['When'], ['Mentor'], ['Setting'], ['Changed to']],
+      data.history.map(c => h('tr', {},
+        h('td', { title: fullTime(c.created_at) }, when(c.created_at)), h('td', {}, c.changed_by || ''),
+        h('td', {}, SETTING_LABELS[c.key] || c.key), h('td', {}, c.value === null ? 'the default' : settingText(c.key, c.value, choices)))),
+      { empty: "No changes yet. Values come from the server's settings until a mentor changes them here." })))
 }
 
 // ---- Reports ----

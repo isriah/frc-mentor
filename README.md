@@ -290,7 +290,7 @@ Students then open the panel, sign in with GitHub, and accept the notice. Select
 
 ### Limits and cost
 
-- Each student has a daily limit (`DAILY_LIMIT_USD`, $2 by default; change one student's on the Roster tab) and the team has a monthly limit (`MONTHLY_LIMIT_USD`, $100). Days and months are UTC.
+- Each student has a daily limit ($2 by default; change one student's on the Roster tab) and the team has a monthly limit ($100). Days and months are UTC. Change both on the dashboard's **Settings** tab; `DAILY_LIMIT_USD` and `MONTHLY_LIMIT_USD` in `wrangler.jsonc` are only the starting values.
 - A conversation stops taking messages past `MAX_CONTEXT_TOKENS` (250,000), and the student starts a new one.
 - Costs in the dashboard are estimates from token counts. Watch them the first week to see what a typical conversation costs with your students; the Claude Console has the actual bill.
 
@@ -301,7 +301,8 @@ Students then open the panel, sign in with GitHub, and accept the notice. Select
 
 ### Updating
 
-- **Mentor behavior** (`mentor.md`, skills, `server/prompts/`, or `MENTOR_MODEL` and `MENTOR_EFFORT`): run `npm run deploy` in `server/`. Nothing to reinstall. Changes apply to **new conversations**: a conversation keeps the prompt, tools, model and effort it started with, because changing them partway through restarts the prompt cache and invalidates the model's earlier reasoning. Students get the update when they press **New conversation**.
+- **Model and effort:** change them on the dashboard's **Settings** tab, no deploy needed. Each change is recorded with who made it. `MENTOR_MODEL` and `MENTOR_EFFORT` in `wrangler.jsonc` are the defaults that **Use default** goes back to. Like prompt changes, they apply to new conversations.
+- **Mentor behavior** (`mentor.md`, skills, `server/prompts/`): run `npm run deploy` in `server/`. Nothing to reinstall. Changes apply to **new conversations**: a conversation keeps the prompt, tools, model and effort it started with, because changing them partway through restarts the prompt cache and invalidates the model's earlier reasoning. Students get the update when they press **New conversation**.
 - **The extension itself:** bump `version` in `vscode-extension/package.json` and run `npm run deploy` in `server/`. The deploy packages the extension and publishes it at `/extension/`. Installed copies check the server when VS Code starts and every 6 hours, install a newer version themselves, and ask the student to reload. WPILib's VS Code turns off Marketplace update checks, which is why the extension checks its own server.
 
 ### Develop and test

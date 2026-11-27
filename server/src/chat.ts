@@ -1,12 +1,13 @@
 import Anthropic from '@anthropic-ai/sdk'
 import { sha256, type AuthedUser } from './auth'
 import { Db, type Conversation, type NewFlag, type PinnedSettings } from './db'
-import { config, type Config, type Effort, type Env } from './env'
+import { type Config, type Effort, type Env } from './env'
 import { contentForHistory, longestJavaBlock, MAX_JAVA_LINES, replyText } from './history'
 import { HttpError, json, readJson } from './http'
 import { contextTokens, usageTotals } from './pricing'
 import { findSkill, studentMessageText, SYSTEM_PROMPT, type IdeContext } from './prompt'
 import { decideForMentor, decideForStudent, screen } from './screening'
+import { liveConfig } from './settings'
 import { planToolCalls, runServerTool, toolsFor, type ClientToolCall } from './tools'
 
 type ContentBlockParam = Anthropic.Beta.Messages.BetaContentBlockParam
@@ -486,7 +487,7 @@ export async function handleTurn(request: Request, env: Env, ctx: ExecutionConte
 
   const turn: Turn = {
     env,
-    settings: config(env),
+    settings: await liveConfig(env, db),
     db,
     client: anthropicClient(env),
     user,
@@ -533,7 +534,7 @@ export async function createConversation(request: Request, env: Env, db: Db, use
   const body = await readJson<{ workspace?: unknown }>(request)
   const id = crypto.randomUUID()
   const workspace = typeof body.workspace === 'string' ? body.workspace.slice(0, 200) : null
-  await db.createConversation(id, user.id, workspace, await currentSettings(db, config(env)))
+  await db.createConversation(id, user.id, workspace, await currentSettings(db, await liveConfig(env, db)))
   return json({ id })
 }
 

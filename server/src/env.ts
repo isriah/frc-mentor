@@ -36,7 +36,7 @@ export interface Config {
   githubApiUrl: string
 }
 
-const EFFORTS: readonly Effort[] = ['low', 'medium', 'high', 'xhigh', 'max']
+export const EFFORTS: readonly Effort[] = ['low', 'medium', 'high', 'xhigh', 'max']
 
 function numberOr(value: string | undefined, fallback: number): number {
   const parsed = Number(value)

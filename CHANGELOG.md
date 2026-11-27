@@ -2,6 +2,10 @@
 
 Bump `version` in `plugins/frc-mentor/.claude-plugin/plugin.json` with every change you want users to receive. Users stay on their installed version until it changes.
 
+## Server: dashboard settings (2026-11-27)
+
+- **Settings tab** on the mentor dashboard: the mentor model (Opus, Sonnet or Haiku 5.5), effort, the daily limit per student and the monthly team limit. Changes take effect without a deploy (model and effort for new conversations, limits right away), survive later deploys, and are listed with who made them. **Use default** goes back to the `wrangler.jsonc` value. New database migration `0004_settings.sql`. No extension update needed.
+
 ## Standalone extension 0.1.2 (2026-11-27)
 
 - **Sign in with your GitHub org:** with `GITHUB_ORG` set, active members of that org sign in as students without a mentor adding them. Their sign-in lasts a day and the extension renews it quietly, so people who leave the org lose access within a day. People a mentor adds by hand still get in, and anyone a mentor turns off stays out. The extension now asks GitHub for `read:org` so the server can check membership; people signed in before this sign in once more. New database migration `0003_org_members.sql`.
