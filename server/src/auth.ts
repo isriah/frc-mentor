@@ -9,6 +9,7 @@ const EXTENSION_SESSION_DAYS = 30
 const ORG_SESSION_DAYS = 1
 const DASHBOARD_SESSION_DAYS = 1
 export const API_TOKEN_DAYS = 90
+const VERSION = /^\d{1,4}\.\d{1,4}\.\d{1,4}$/
 
 export type AuthedUser = User & { session_id: number; kind: SessionKind }
 
@@ -45,7 +46,16 @@ export async function authenticate(request: Request, db: Db, kinds: readonly Ses
     return null
   }
   const session = await db.findSession(await sha256(token))
-  return session && kinds.includes(session.kind) ? session : null
+  if (!session || !kinds.includes(session.kind)) {
+    return null
+  }
+  // The extension sends its version on every request; save it when it changes, for the roster.
+  const version = request.headers.get('x-frc-mentor-version') ?? ''
+  if (session.kind === 'extension' && VERSION.test(version) && version !== session.extension_version) {
+    await db.setExtensionVersion(session.id, version)
+    session.extension_version = version
+  }
+  return session
 }
 
 export function publicUser(user: User) {

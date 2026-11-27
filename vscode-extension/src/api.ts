@@ -44,6 +44,8 @@ export class MentorApi {
   constructor(
     readonly baseUrl: string,
     private token: string | undefined,
+    // Sent with every request so mentors can see who's on an old version.
+    private readonly clientVersion = '',
   ) {}
 
   setToken(token: string | undefined): void {
@@ -58,6 +60,7 @@ export class MentorApi {
         headers: {
           'content-type': 'application/json',
           ...(this.token ? { authorization: `Bearer ${this.token}` } : {}),
+          ...(this.clientVersion ? { 'x-frc-mentor-version': this.clientVersion } : {}),
           ...(init.headers ?? {}),
         },
       })

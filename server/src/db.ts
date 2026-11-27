@@ -22,6 +22,8 @@ export interface User {
   last_seen_at: string | null
   // 1 when the person got in through GitHub org membership rather than a mentor adding them.
   via_org: number
+  // The extension version they last used; null before 0.1.3, which started reporting it.
+  extension_version: string | null
 }
 
 export interface Conversation {
@@ -113,6 +115,10 @@ export class Db {
     return this.findRosterUser(githubId, login)
   }
 
+  async setExtensionVersion(userId: number, version: string): Promise<void> {
+    await this.db.prepare('UPDATE users SET extension_version = ? WHERE id = ?').bind(version, userId).run()
+  }
+
   async touchUser(userId: number): Promise<void> {
     await this.db.prepare("UPDATE users SET last_seen_at = datetime('now') WHERE id = ?").bind(userId).run()
   }
@@ -165,7 +171,7 @@ export class Db {
     const { results } = await this.db
       .prepare(
         `SELECT u.id, u.github_login, u.role, u.active, u.label, u.daily_limit_usd, u.disclosure_accepted_at,
-                u.created_at, u.last_seen_at, u.via_org,
+                u.created_at, u.last_seen_at, u.via_org, u.extension_version,
                 (SELECT COALESCE(SUM(cost_usd), 0) FROM usage WHERE user_id = u.id AND created_at >= ?1) AS cost_today,
                 (SELECT COALESCE(SUM(cost_usd), 0) FROM usage WHERE user_id = u.id AND created_at >= datetime('now', '-7 days')) AS cost_week,
                 (SELECT COUNT(*) FROM conversations WHERE user_id = u.id AND updated_at >= datetime('now', '-7 days')) AS conversations_week,

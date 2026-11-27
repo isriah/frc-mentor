@@ -263,8 +263,12 @@ async function main() {
     // ---- GitHub org members ----
     const orgRow = roster.json?.find(u => u.github_login === 'org-member')
     check('the roster marks people who got in through the org', orgRow?.via_org === 1 && studentRow?.via_org === 0)
-    const orgMe = await call('/api/me', { token: orgToken })
+    const orgMe = await call('/api/me', { token: orgToken, headers: { 'x-frc-mentor-version': '0.1.3' } })
     check('the org member stays signed in for now', orgMe.status === 200)
+    await call('/api/me', { token: orgToken, headers: { 'x-frc-mentor-version': 'not a version' } })
+    const versions = await call('/admin/api/users', { cookie })
+    check('the roster shows the extension version each person last used', versions.json?.find(u => u.github_login === 'org-member')?.extension_version === '0.1.3' &&
+      versions.json?.find(u => u.github_login === 'mentor-one')?.extension_version === null)
     await call(`/admin/api/users/${orgRow?.id}`, { cookie, method: 'PATCH', body: { active: false }, headers: adminHeaders })
     const orgOff = await call('/api/auth/github', { method: 'POST', body: { githubToken: 'gh-org-member' } })
     check('a mentor can turn off an org member, even while they are in the org', orgOff.status === 403 && orgOff.json?.error === 'turned_off')

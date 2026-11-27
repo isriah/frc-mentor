@@ -2,6 +2,11 @@
 
 Bump `version` in `plugins/frc-mentor/.claude-plugin/plugin.json` with every change you want users to receive. Users stay on their installed version until it changes.
 
+## Standalone extension 0.1.3 (2026-11-27)
+
+- **Version on the roster:** the extension sends its version with each request, and the dashboard's Roster tab shows the version each person last used, marked "update pending" when it's older than the newest one on the server. Copies before 0.1.3 show "older". New database migration `0005_extension_version.sql`.
+- First release that reaches 0.1.2 installs through the extension's own update check.
+
 ## 0.7.1 (2026-11-27)
 
 - **The repo moved** from `RoboLancers/frc-mentor` to `isriah/frc-mentor` (a transfer, so history and issues came along). Mentor feedback now files issues there, and the form link, plugin details and README point there. People who added the marketplace from GitHub re-add it from `isriah/frc-mentor`; anyone who needs the plugin or files feedback needs collaborator access. Mentor tools 0.2.1 only updates its repository link.

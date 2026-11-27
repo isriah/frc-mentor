@@ -552,8 +552,24 @@ async function renderTranscript(panel, id) {
 
 // ---- Roster ----
 
+/** Compares dotted versions like 0.1.2: positive when a is newer. */
+function compareVersions(a, b) {
+  const x = a.split('.').map(Number), y = b.split('.').map(Number)
+  for (let i = 0; i < Math.max(x.length, y.length); i++) {
+    if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) - (y[i] || 0)
+  }
+  return 0
+}
+
 async function renderRoster() {
-  const [users, me] = await Promise.all([api('/users'), api('/me')])
+  const [users, me, latest] = await Promise.all([api('/users'), api('/me'),
+    fetch('/extension/latest.json').then(r => (r.ok ? r.json() : null)).catch(() => null)])
+  const versionCell = user => {
+    if (!user.extension_version) return h('td', { class: 'note', title: 'Versions before 0.1.3 don’t report it.' }, user.last_seen_at ? 'older' : '')
+    const behind = latest && compareVersions(user.extension_version, latest.version) < 0
+    return h('td', { title: behind ? `Newest is ${latest.version}. Their copy updates itself when VS Code starts.` : 'Up to date' },
+      user.extension_version, behind ? h('div', { class: 'note' }, 'update pending') : null)
+  }
   const login = h('input', { type: 'text', placeholder: 'GitHub username', 'aria-label': 'GitHub username', required: true })
   const label = h('input', { type: 'text', placeholder: 'Note, like "programming, 2nd year" (optional)', 'aria-label': 'Note', style: 'flex:1 1 240px' })
   const role = h('select', { 'aria-label': 'Role' }, h('option', { value: 'student' }, 'Student'), h('option', { value: 'mentor' }, 'Mentor'))
@@ -577,7 +593,7 @@ async function renderRoster() {
       : "Only people on this roster can sign in, with the GitHub account named here. Turning someone off signs them out everywhere."),
     h('h2', {}, 'Roster'),
     h('div', { class: 'card' }, table(
-      [['GitHub'], ['Role'], ['Note'], ['Today', true], ['7 days', true], ['Chats (7d)', true], ['Flags', true], ['Daily limit', true], ['Last seen'], ['']],
+      [['GitHub'], ['Role'], ['Note'], ['Today', true], ['7 days', true], ['Chats (7d)', true], ['Flags', true], ['Daily limit', true], ['Extension'], ['Last seen'], ['']],
       users.map(user => {
         const limit = h('input', { type: 'number', min: '0', step: '0.5', value: user.daily_limit_usd ?? '', placeholder: 'default', style: 'width:80px', 'aria-label': `Daily limit for ${user.github_login}` })
         limit.addEventListener('change', () => patch(user, { daily_limit_usd: limit.value === '' ? null : Number(limit.value) }))
@@ -593,6 +609,7 @@ async function renderRoster() {
           h('td', { class: 'num' }, money(user.cost_today)), h('td', { class: 'num' }, money(user.cost_week)),
           h('td', { class: 'num' }, user.conversations_week), h('td', { class: 'num' }, Number(user.open_flags) || ''),
           h('td', { class: 'num' }, limit),
+          versionCell(user),
           h('td', { title: fullTime(user.last_seen_at) }, when(user.last_seen_at)),
           h('td', {}, h('div', { style: 'display:flex;gap:10px;white-space:nowrap' },
             h('button', { class: 'link', onclick: () => setTab('conversations', { convUser: String(user.id), openConversation: null }) }, 'Chats'),

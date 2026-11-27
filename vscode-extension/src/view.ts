@@ -151,7 +151,7 @@ export class MentorView implements vscode.WebviewViewProvider {
       return
     }
     const token = await this.extension.secrets.get(tokenKey(server))
-    this.api = new MentorApi(server, token)
+    this.api = new MentorApi(server, token, String(this.extension.extension.packageJSON.version ?? ''))
     if (!token) {
       this.setUser(undefined)
       this.postState()
