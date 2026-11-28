@@ -8,6 +8,7 @@ export function activate(context: vscode.ExtensionContext): { view: MentorView; 
   const view = new MentorView(context)
   const updater = new Updater(context, serverUrl)
   updater.start()
+  void view.checkIn()
   context.subscriptions.push(
     vscode.window.registerWebviewViewProvider('frcMentor.chat', view, { webviewOptions: { retainContextWhenHidden: true } }),
     vscode.commands.registerCommand('frcMentor.newConversation', () => view.newConversation()),

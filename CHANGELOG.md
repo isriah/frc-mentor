@@ -2,6 +2,11 @@
 
 Bump `version` in `plugins/frc-mentor/.claude-plugin/plugin.json` with every change you want users to receive. Users stay on their installed version until it changes.
 
+## Standalone extension 0.1.6 (2026-11-27)
+
+- **Reports its version at startup:** when VS Code starts, a signed-in extension tells the server which version it's running, so the roster is right even for people who haven't opened the Mentor panel since an update.
+- The first update delivered by the extension's own update check (0.1.5 confirmed it installs).
+
 ## Standalone extension 0.1.5 (2026-11-27)
 
 - No changes except the version: the first release meant to reach people through the extension's own update check, to confirm it works on a real install.

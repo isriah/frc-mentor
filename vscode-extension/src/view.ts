@@ -151,7 +151,7 @@ export class MentorView implements vscode.WebviewViewProvider {
       return
     }
     const token = await this.extension.secrets.get(tokenKey(server))
-    this.api = new MentorApi(server, token, String(this.extension.extension.packageJSON.version ?? ''))
+    this.api = new MentorApi(server, token, this.version)
     if (!token) {
       this.setUser(undefined)
       this.postState()
@@ -176,6 +176,22 @@ export class MentorView implements vscode.WebviewViewProvider {
     this.postContext()
     if (this.phase === 'ready') {
       await this.restoreConversation()
+    }
+  }
+
+  private get version(): string {
+    return String(this.extension.extension.packageJSON.version ?? '')
+  }
+
+  /**
+   * Tells the server which version is running when VS Code starts, so the mentor dashboard's roster
+   * is right even for people who rarely open the panel. Uses its own client and leaves the panel alone.
+   */
+  async checkIn(): Promise<void> {
+    const server = serverUrl()
+    const token = server ? await this.extension.secrets.get(tokenKey(server)) : undefined
+    if (server && token) {
+      await new MentorApi(server, token, this.version).me().catch(() => undefined)
     }
   }
 
