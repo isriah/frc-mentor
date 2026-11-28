@@ -2,6 +2,10 @@
 
 Bump `version` in `plugins/frc-mentor/.claude-plugin/plugin.json` with every change you want users to receive. Users stay on their installed version until it changes.
 
+## Standalone extension 0.1.5 (2026-11-27)
+
+- No changes except the version: the first release meant to reach people through the extension's own update check, to confirm it works on a real install.
+
 ## Standalone extension 0.1.4 (2026-11-27)
 
 - **Fixes self-updating.** 0.1.2 and 0.1.3 downloaded updates but VS Code refused to install them ("No Servers"): the download was saved in the extension's storage folder, which VS Code 1.105 addresses as `vscode-userdata:`, and its installer only takes plain files. Updates now go through a temporary file. Tested installing a newer version in VS Code 1.105.1 (WPILib's) and 1.148. **Anyone on 0.1.2 or 0.1.3 installs 0.1.4 by hand once** from `/install`.
