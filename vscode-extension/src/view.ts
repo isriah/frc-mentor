@@ -142,7 +142,17 @@ export class MentorView implements vscode.WebviewViewProvider {
 
   // ---- Sign-in ----
 
-  async refresh(): Promise<void> {
+  private refreshing?: Promise<void>
+
+  /** Loads the saved sign-in. Calls that overlap (the startup check-in and the panel opening) share one load. */
+  refresh(): Promise<void> {
+    this.refreshing ??= this.load().finally(() => {
+      this.refreshing = undefined
+    })
+    return this.refreshing
+  }
+
+  private async load(): Promise<void> {
     const server = serverUrl()
     if (!server) {
       this.api = undefined
@@ -174,7 +184,8 @@ export class MentorView implements vscode.WebviewViewProvider {
     }
     this.postState()
     this.postContext()
-    if (this.phase === 'ready') {
+    // Without the panel (the startup check-in), leave the conversation for the panel to load when it opens.
+    if (this.phase === 'ready' && this.view) {
       await this.restoreConversation()
     }
   }
@@ -184,14 +195,12 @@ export class MentorView implements vscode.WebviewViewProvider {
   }
 
   /**
-   * Tells the server which version is running when VS Code starts, so the mentor dashboard's roster
-   * is right even for people who rarely open the panel. Uses its own client and leaves the panel alone.
+   * Loads the sign-in when VS Code starts, without the panel open. That reports the running version
+   * for the roster, and shows mentors the dashboard command (frcMentor.isMentor) right away.
    */
   async checkIn(): Promise<void> {
-    const server = serverUrl()
-    const token = server ? await this.extension.secrets.get(tokenKey(server)) : undefined
-    if (server && token) {
-      await new MentorApi(server, token, this.version).me().catch(() => undefined)
+    if (serverUrl()) {
+      await this.refresh().catch(() => undefined)
     }
   }
 
@@ -348,6 +357,9 @@ export class MentorView implements vscode.WebviewViewProvider {
   }
 
   async openDashboard(): Promise<void> {
+    if (!this.user) {
+      await this.refresh()
+    }
     if (!this.api || this.user?.role !== 'mentor') {
       void vscode.window.showInformationMessage('Sign in to FRC Mentor as a mentor first.')
       return

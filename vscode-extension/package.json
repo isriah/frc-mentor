@@ -2,7 +2,7 @@
   "name": "frc-mentor",
   "displayName": "FRC Mentor",
   "description": "The team's AI programming mentor for robot code. Reviews code, explains it, and helps you plan, without writing it for you.",
-  "version": "0.1.6",
+  "version": "0.1.7",
   "publisher": "robolancers",
   "private": true,
   "license": "UNLICENSED",
