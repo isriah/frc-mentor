@@ -15,6 +15,7 @@ server/public/extension/
 vscode-extension/dist/
 vscode-extension/*.vsix
 vscode-extension/.vscode-test/
+autocheck/dist/
 
 # Personal Claude Code settings
 .claude/settings.local.json

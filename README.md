@@ -23,6 +23,7 @@ frc-mentor/
 ├── .claude-plugin/marketplace.json     ← lets Claude Code install both plugins from this repo
 ├── .github/ISSUE_TEMPLATE/             ← the mentor-feedback form
 ├── examples/                           ← settings to drop into the robot-code repo and this repo
+├── autocheck/                          ← checks PathPlanner autos against the field, locally (see autocheck/README.md)
 ├── plugins/
 │   ├── frc-mentor/                     ← the student-facing mentor
 │   │   ├── .claude-plugin/plugin.json  ← version number (bump it to ship changes)

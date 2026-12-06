@@ -1,0 +1,55 @@
+{
+  "name": "2026 REBUILT",
+  "length": 16.541,
+  "width": 8.069,
+  "flip": "rotate",
+  "notes": [
+    "Field size and hubs come from WPILib's 2026-rebuilt-welded AprilTag layout, so they're exact for a welded field.",
+    "Bumps, trenches and towers were measured from the top-down field render that ships with Elastic (WPILib 2026), about 5 cm accurate. Correct them here if a measurement is off.",
+    "Trench clearance isn't set: give the robot's height in autocheck.json and the trench's clearance here to check it."
+  ],
+  "elements": [
+    {
+      "name": "Blue hub",
+      "kind": "solid",
+      "rect": [4.022, 3.431, 5.229, 4.638],
+      "source": "AprilTags 18-21 and 24-27 (exact)",
+      "mirror": true
+    },
+    {
+      "name": "Blue upper bump",
+      "kind": "drivable",
+      "rect": [3.969, 4.638, 5.208, 6.792],
+      "source": "field render (about 5 cm)",
+      "mirror": true
+    },
+    {
+      "name": "Blue lower bump",
+      "kind": "drivable",
+      "rect": [3.969, 1.277, 5.208, 3.431],
+      "source": "field render (about 5 cm)",
+      "mirror": true
+    },
+    {
+      "name": "Blue upper trench",
+      "kind": "overhead",
+      "rect": [3.969, 6.792, 5.208, 8.069],
+      "source": "field render (about 5 cm); AprilTags 22-23 on its arm",
+      "mirror": true
+    },
+    {
+      "name": "Blue lower trench",
+      "kind": "overhead",
+      "rect": [3.969, 0.0, 5.208, 1.277],
+      "source": "field render (about 5 cm); AprilTags 17 and 28 on its arm",
+      "mirror": true
+    },
+    {
+      "name": "Blue tower",
+      "kind": "solid",
+      "rect": [0.0, 3.26, 1.124, 4.243],
+      "source": "field render (about 5 cm); AprilTags 31-32 on the wall",
+      "mirror": true
+    }
+  ]
+}

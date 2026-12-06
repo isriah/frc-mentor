@@ -1,0 +1,22 @@
+{
+  "name": "frc-autocheck",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Checks FRC autonomous routines for field contact, corners swinging into things while turning, gaps between paths, and turns the robot must slow down for. Runs locally; no network or API.",
+  "type": "module",
+  "bin": {
+    "frc-autocheck": "dist/autocheck.mjs"
+  },
+  "scripts": {
+    "build": "esbuild src/cli.ts --bundle --platform=node --format=esm --target=node18 --outfile=dist/autocheck.mjs",
+    "check": "npm run build && node dist/autocheck.mjs",
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "test": "vitest run"
+  },
+  "devDependencies": {
+    "@types/node": "^22.18.0",
+    "esbuild": "^0.25.10",
+    "typescript": "^5.9.3",
+    "vitest": "^4.0.5"
+  }
+}

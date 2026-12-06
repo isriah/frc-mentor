@@ -2,6 +2,11 @@
 
 Bump `version` in `plugins/frc-mentor/.claude-plugin/plugin.json` with every change you want users to receive. Users stay on their installed version until it changes.
 
+
+## Auto check prototype (2026-12-06)
+
+- **New `autocheck/`:** checks PathPlanner autos against the field locally, with no API. It sweeps the robot's outline (bumpers included) along each auto and reports contact with field elements and walls (which corner, how deep), corners swinging into things while turning, starting poses that overlap something, paths that don't join up, turns too sharp for the turn rate limit, and bump and trench crossings. It also writes an animated top-down viewer. Robot, field and rules all come from data: PathPlanner's settings, a per-season field file (`fields/2026-rebuilt.json`), and an optional `autocheck.json` in the robot project.
+- On 321-Rebuilt-2026's 20 autos it found 3 paths that drive into the hub or a tower and 1 starting pose inside the hub. Not yet in the plugin or extension.
 ## Standalone extension 0.1.7 (2026-11-30)
 
 - **The dashboard command shows up right away for mentors.** The extension now loads the sign-in when VS Code starts, not only when the Mentor panel opens, so **FRC Mentor: Open mentor dashboard** is in the Command Palette without opening the panel first. Running it before the sign-in has loaded loads it.
