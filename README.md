@@ -16,10 +16,13 @@ A second plugin, **frc-mentor-tools**, is for mentors only. It provides a [weekl
 
 The same mentor also comes as a **[standalone VS Code extension](#standalone-extension-students-under-18)** for students who can't have their own Claude account. It runs on the team's API key through a server the team controls, which screens and logs every conversation for mentors to review.
 
+**Another team?** Everything team-specific is in `team.json` and a few reference files. See [ADOPTING.md](ADOPTING.md) to run your own copy.
+
 ## What's where
 
 ```text
 frc-mentor/
+├── team.json                           ← the team's settings; `node scripts/configure-team.mjs` copies them into the files below (see ADOPTING.md)
 ├── .claude-plugin/marketplace.json     ← lets Claude Code install both plugins from this repo
 ├── .github/ISSUE_TEMPLATE/             ← the mentor-feedback form
 ├── examples/                           ← settings to drop into the robot-code repo and this repo
@@ -50,7 +53,9 @@ frc-mentor/
 │   ├── PRIVACY.md                      ← privacy notice draft, served at /privacy
 │   └── test/                           ← unit tests, and an end-to-end test with fake Claude and GitHub
 ├── vscode-extension/                   ← the standalone extension students install
-└── scripts/build-mentor-bundle.mjs     ← packs mentor.md and the skills for the server
+└── scripts/
+    ├── configure-team.mjs              ← copies team.json into the plugin, server and extension
+    └── build-mentor-bundle.mjs         ← packs mentor.md and the skills for the server
 ```
 
 The extension uses the plugin's own `mentor.md` and skills, and the buttons and sandbox rules in `hooks/shared.ts`, so editing those changes both. After any change to them, redeploy the server (see [Updating](#updating)).
@@ -274,7 +279,7 @@ Conversations are deleted after `RETENTION_DAYS` (365 by default) by a daily job
    npx wrangler d1 create frc-mentor
    ```
 
-   Put the printed `database_id` in `wrangler.jsonc`, your GitHub username in `MENTOR_GITHUB_LOGINS` (other mentors can be added in the dashboard later), and your team's GitHub organization in `GITHUB_ORG` (or leave it empty to allow only people on the roster). Run `npm install` in `vscode-extension/` too, since the deploy packages the extension. Then:
+   Put the printed `database_id` in `server.databaseId` in `team.json`, along with your GitHub username in `server.mentors` (other mentors can be added in the dashboard later) and your team's GitHub organization in `server.githubOrg` (or `""` to allow only people on the roster). Then run `node scripts/configure-team.mjs` from the repo root, which writes them into `wrangler.jsonc`. Run `npm install` in `vscode-extension/` too, since the deploy packages the extension. Then:
 
    ```bash
    npm run db:migrate:remote
@@ -291,7 +296,7 @@ Students then open the panel, sign in with GitHub, and accept the notice. Select
 
 ### Limits and cost
 
-- Each student has a daily limit ($2 by default; change one student's on the Roster tab) and the team has a monthly limit ($100). Days and months start at midnight Eastern time (`TIME_ZONE` in `wrangler.jsonc`, `America/New_York`; daylight saving is handled). Change both on the dashboard's **Settings** tab; `DAILY_LIMIT_USD` and `MONTHLY_LIMIT_USD` in `wrangler.jsonc` are only the starting values.
+- Each student has a daily limit ($2 by default; change one student's on the Roster tab) and the team has a monthly limit ($100). Days and months start at midnight Eastern time (`server.timeZone` in `team.json`, `America/New_York`; daylight saving is handled). Change both on the dashboard's **Settings** tab; `DAILY_LIMIT_USD` and `MONTHLY_LIMIT_USD` in `wrangler.jsonc` are only the starting values.
 - A conversation stops taking messages past `MAX_CONTEXT_TOKENS` (250,000), and the student starts a new one.
 - Costs in the dashboard are estimates from token counts. Watch them the first week to see what a typical conversation costs with your students; the Claude Console has the actual bill.
 

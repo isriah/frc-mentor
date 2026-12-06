@@ -5,7 +5,7 @@
   "type": "module",
   "description": "Backend for the FRC Mentor VS Code extension: holds the API key, signs students in, screens and logs every conversation, and serves the mentor dashboard.",
   "scripts": {
-    "bundle": "node ../scripts/build-mentor-bundle.mjs",
+    "bundle": "node ../scripts/configure-team.mjs --check && node ../scripts/build-mentor-bundle.mjs",
     "dev": "npm run bundle && wrangler dev --local",
     "release:extension": "node ../scripts/build-extension-release.mjs",
     "deploy": "npm run bundle && npm run release:extension && wrangler deploy",

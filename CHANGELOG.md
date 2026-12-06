@@ -3,6 +3,12 @@
 Bump `version` in `plugins/frc-mentor/.claude-plugin/plugin.json` with every change you want users to receive. Users stay on their installed version until it changes.
 
 
+## Other teams can run their own copy (2026-12-06)
+
+- **New `team.json`:** the team name, the GitHub repository, the extension's publisher name, and the server's mentors, GitHub org, time zone and database, in one file. `node scripts/configure-team.mjs` copies them into the marketplace and plugin files, the feedback tool and form link, `wrangler.jsonc` and the extension. `--check` reports mismatches, and the server's bundle step (so deploy, dev and the tests) runs it.
+- **New `ADOPTING.md`:** how another team makes its own copy, sets it up, fills in its season and style guide, installs the plugin, runs its own server for students under 18, and pulls in later updates.
+- No change to the plugin or extension themselves, so no version bump.
+
 ## Auto check prototype (2026-12-06)
 
 - **New `autocheck/`:** checks PathPlanner autos against the field locally, with no API. It sweeps the robot's outline (bumpers included) along each auto and reports contact with field elements and walls (which corner, how deep), corners swinging into things while turning, starting poses that overlap something, paths that don't join up, turns too sharp for the turn rate limit, and bump and trench crossings. It also writes an animated top-down viewer. Robot, field and rules all come from data: PathPlanner's settings, a per-season field file (`fields/2026-rebuilt.json`), and an optional `autocheck.json` in the robot project.

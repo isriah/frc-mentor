@@ -1,0 +1,11 @@
+{
+  "team": "RoboLancers",
+  "repo": "isriah/frc-mentor",
+  "extensionPublisher": "robolancers",
+  "server": {
+    "mentors": ["isriah"],
+    "githubOrg": "RoboLancers",
+    "timeZone": "America/New_York",
+    "databaseId": "a53bd070-9cd4-4a89-82f3-62aeeff12909"
+  }
+}
