@@ -63,6 +63,8 @@ async function main() {
     `GITHUB_API_URL=http://127.0.0.1:${MOCK_PORT}/github`,
     'MENTOR_GITHUB_LOGINS=mentor-one',
     `GITHUB_ORG=${ORG}`,
+    // Fixed here, so the time zone check passes whatever team.json says.
+    'TIME_ZONE=America/New_York',
     'DEV_LOGIN_ENABLED=true',
   ].join('\n'))
 
