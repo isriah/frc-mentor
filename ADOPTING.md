@@ -14,7 +14,7 @@ You run everything yourself. Your mentors use their own Claude accounts, and you
 
 ## 1. Make your own copy
 
-Ask the RoboLancers mentors for read access to their repository, then copy it into a new **private** repository your team owns. Use a new repository rather than a GitHub fork, so your copy doesn't depend on access to theirs.
+The RoboLancers repository is public, so you can **fork it** on GitHub (then clone your fork and skip to step 2), or copy it into a new repository your team owns, public or private:
 
 ```bash
 git clone https://github.com/isriah/frc-mentor.git
@@ -24,7 +24,7 @@ git remote add origin https://github.com/YOUR-ORG/YOUR-REPO.git
 git push -u origin main
 ```
 
-Keeping the `upstream` remote lets you pull in later improvements (see [Getting updates](#getting-updates)).
+If you forked, add the original as `upstream` too: `git remote add upstream https://github.com/isriah/frc-mentor.git`. Keeping the `upstream` remote lets you pull in later improvements (see [Getting updates](#getting-updates)).
 
 ## 2. Put in your team's settings
 
@@ -71,6 +71,8 @@ The script checks each value and tells you exactly what's wrong if one isn't rig
 gh label create mentor-feedback --repo your-org/your-repo --description "Reports of bad mentor answers"
 ```
 
+**If your repository is public, these reports are public too.** The mentor strips names before filing, but the report can quote the student's question and a few lines of code. Keep your repository private if that's a concern; the server's **Report bad answer** button (for students under 18) stays private either way.
+
 ## 3. Make it about your team
 
 These files are your team's own content. The mentor reads them before reviewing code, giving style feedback, or suggesting anything about the robot. They're plain markdown: edit them like any document.
@@ -88,7 +90,7 @@ When you're done, bump `version` in `plugins/frc-mentor/.claude-plugin/plugin.js
 
 **Mentors, and students 18 or older,** use the plugin with their own Claude account. The plugin turns every session where it's on into mentor mode and blocks Claude from editing files, so turn it on in the robot-code folder only, never for a whole account.
 
-In a terminal, in the robot-code folder (each person needs read access to your repository, and `gh auth login` followed by `gh auth setup-git` once on their computer):
+In a terminal, in the robot-code folder. If your repository is private, each person also needs read access to it, and `gh auth login` followed by `gh auth setup-git` once on their computer, since Claude Code can't ask for a password during install.
 
 ```bash
 claude plugin marketplace add your-org/your-repo

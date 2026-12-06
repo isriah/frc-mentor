@@ -224,7 +224,7 @@ claude plugin eval . --case pseudocode-loophole --runs 1 --ablation none
 2. In the robot-code repo, commit `.claude/settings.json` based on `examples/robot-repo-settings.github.json`. Because the edit guard lives in the plugin, mentors who need normal Claude in that repo can turn the plugin off for themselves in `/plugins` (**Disable for me**). Anyone who opens the robot code in Claude Code is then prompted to install the mentor.
 3. Before students use it, read the age and access notes below.
 
-**The repo is private.** Anyone who installs the plugin from it, or files a mentor-feedback report, needs read access to `isriah/frc-mentor` (add them as collaborators; the repo moved out of the RoboLancers org in November 2026), plus GitHub credentials saved on their computer: run `gh auth login`, then `gh auth setup-git`. Claude Code never prompts for a password during install, so without saved credentials the install fails.
+**The repo is public** (since December 2026), so anyone can install the plugin from it without GitHub access or saved credentials. Filing a mentor-feedback report with the `file_feedback` tool still needs the GitHub CLI signed in (`gh auth login`). **Mentor-feedback reports are public issues**: the mentor removes names, but a report can quote a student's question and a few lines of code. The extension's **Report bad answer** button goes to the server instead and stays private.
 
 ### Student access
 
