@@ -2,6 +2,9 @@
 
 Bump `version` in `plugins/frc-mentor/.claude-plugin/plugin.json` with every change you want users to receive. Users stay on their installed version until it changes.
 
+## Server: Sonnet 5.6 by default (2026-12-22)
+
+- **The extension's mentor now defaults to Claude Sonnet 5.6** at medium effort, instead of Opus 5.5, at half the price per token. It's also a choice on the dashboard's **Settings** tab; Opus 5.5, Sonnet 5.5 and Haiku 5.5 are still there. A model already picked on the dashboard overrides this default until someone presses **Use default**. Takes effect for new conversations after a deploy. No extension update needed.
 
 ## Other teams can run their own copy (2026-12-06)
 

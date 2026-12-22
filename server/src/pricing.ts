@@ -1,7 +1,7 @@
 import type Anthropic from '@anthropic-ai/sdk'
 
 // US dollars per million tokens, from https://platform.claude.com/docs/en/about-claude/pricing
-// (checked 2026-10-30). Cache writes cost more for the 1-hour cache than the 5-minute one.
+// (checked 2026-10-30; Sonnet 5.6 added 2026-12-22). Cache writes cost more for the 1-hour cache than the 5-minute one.
 // Costs in reports are estimates from token counts; the Claude Console has the real bill.
 type Rates = { input: number; output: number; cacheRead: number; cacheWrite5m: number; cacheWrite1h: number }
 // Some models charge more for every token of a request whose prompt passes a size.
@@ -11,6 +11,7 @@ const PRICES: Record<string, Price> = {
   'claude-opus-5-5': { input: 4, output: 20, cacheRead: 0.2, cacheWrite5m: 5, cacheWrite1h: 8 },
   'claude-opus-5': { input: 5, output: 25, cacheRead: 0.5, cacheWrite5m: 6.25, cacheWrite1h: 10 },
   'claude-opus-4-8': { input: 5, output: 25, cacheRead: 0.5, cacheWrite5m: 6.25, cacheWrite1h: 10 },
+  'claude-sonnet-5-6': { input: 2, output: 10, cacheRead: 0.1, cacheWrite5m: 2.5, cacheWrite1h: 4 },
   'claude-sonnet-5-5': { input: 2, output: 10, cacheRead: 0.1, cacheWrite5m: 2.5, cacheWrite1h: 4 },
   'claude-sonnet-5': { input: 2, output: 10, cacheRead: 0.2, cacheWrite5m: 2.5, cacheWrite1h: 4 },
   'claude-haiku-5-5': {

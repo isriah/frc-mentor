@@ -245,7 +245,7 @@ VS Code extension  ──►  FRC Mentor server (Cloudflare Worker)  ──►  
 
 - **Same mentor.** The server sends the plugin's `mentor.md` as the system prompt, plus `server/prompts/safety.md` (rules for talking with minors) and `server/prompts/app.md` (what's different outside Claude Code). It uses the same skills, buttons and student notes. The mentor still can't change robot code: its only tools read the project, check the Problems panel, search the web, and save teaching files in `ai-sandbox/`.
 - **The server owns the conversation.** It keeps the history and builds every request, so a modified extension can't change the prompt or use the API key for anything else.
-- **Model:** Claude Opus 5.5 at medium effort by default (`MENTOR_MODEL`, `MENTOR_EFFORT` in `server/wrangler.jsonc`). Claude Sonnet 5.5 costs half as much per token. If a safety classifier declines a request, the API's server-side fallback retries it on another model automatically. Screening uses Claude Haiku 5.5.
+- **Model:** Claude Sonnet 5.6 at medium effort by default (`MENTOR_MODEL`, `MENTOR_EFFORT` in `server/wrangler.jsonc`). Claude Opus 5.5 costs twice as much per token; mentors can switch to it on the dashboard. If a safety classifier declines a request, the API's server-side fallback retries it on another model automatically. Screening uses Claude Haiku 5.5.
 
 ### How it meets Anthropic's requirements for minors
 

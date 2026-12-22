@@ -83,10 +83,10 @@ describe('usageTotals', () => {
     expect(totals.cacheWriteTokens).toBe(2_000_000)
   })
 
-  it('uses Sonnet 5.5 cache reads at 0.05x input', () => {
+  it.each(['claude-sonnet-5-5', 'claude-sonnet-5-6'])('uses %s cache reads at 0.05x input', model => {
     const totals = usageTotals(
       { input_tokens: 0, output_tokens: 0, cache_read_input_tokens: 1_000_000, cache_creation_input_tokens: 0 } as Anthropic.Beta.Messages.BetaUsage,
-      'claude-sonnet-5-5',
+      model,
     )
     expect(totals.costUsd).toBeCloseTo(0.1, 6)
   })

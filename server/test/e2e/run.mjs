@@ -160,7 +160,7 @@ async function main() {
       systemBlock?.cache_control?.ttl === '1h' && mentorRequest?.cache_control?.type === 'ephemeral' && mentorRequest.cache_control.ttl === undefined)
     check('web search is limited to two per turn', mentorRequest?.tools?.find(t => t.name === 'web_search')?.max_uses === 2)
     check('the request uses the configured model, effort and refusal fallback',
-      mentorRequest?.model === 'claude-opus-5-5' && mentorRequest?.output_config?.effort === 'medium' && mentorRequest?.fallbacks === 'default' &&
+      mentorRequest?.model === 'claude-sonnet-5-6' && mentorRequest?.output_config?.effort === 'medium' && mentorRequest?.fallbacks === 'default' &&
       String(requests.find(r => r.body.stream)?.headers['anthropic-beta']).includes('server-side-fallback-2026-07-01'))
     check('the first message carries notes, the selection, and the expanded review skill',
       firstUser.includes('<student_notes>') && firstUser.includes('lines 3-4 selected') && firstUser.includes('<skill name="review">') && firstUser.includes('Target: src/main/java/frc/robot/Robot.java'))
@@ -234,28 +234,28 @@ async function main() {
 
     // ---- Dashboard settings ----
     const defaults = await call('/admin/api/settings', { cookie })
-    check('settings start from the server defaults', defaults.json?.settings?.mentor_model?.value === 'claude-opus-5-5' &&
+    check('settings start from the server defaults', defaults.json?.settings?.mentor_model?.value === 'claude-sonnet-5-6' &&
       defaults.json.settings.daily_limit_usd.value === 2 && defaults.json.settings.mentor_model.fromDashboard === false)
     const badModel = await call('/admin/api/settings', { cookie, method: 'PATCH', body: { mentor_model: 'gpt-5' }, headers: adminHeaders })
     const badLimit = await call('/admin/api/settings', { cookie, method: 'PATCH', body: { daily_limit_usd: -1 }, headers: adminHeaders })
     check('settings refuse unknown models and negative limits', badModel.status === 400 && badLimit.status === 400)
     const studentNoHeader = await call('/admin/api/settings', { token: studentToken, method: 'PATCH', body: { mentor_model: 'claude-haiku-5-5' }, headers: adminHeaders })
     check("a student can't change settings", studentNoHeader.status === 401 || studentNoHeader.status === 403)
-    const changed = await call('/admin/api/settings', { cookie, method: 'PATCH', body: { mentor_model: 'claude-sonnet-5-5', mentor_effort: 'low', daily_limit_usd: '3.5' }, headers: adminHeaders })
-    check('a mentor changes the model, effort and daily limit', changed.status === 200 && changed.json?.settings?.mentor_model?.value === 'claude-sonnet-5-5' &&
+    const changed = await call('/admin/api/settings', { cookie, method: 'PATCH', body: { mentor_model: 'claude-opus-5-5', mentor_effort: 'low', daily_limit_usd: '3.5' }, headers: adminHeaders })
+    check('a mentor changes the model, effort and daily limit', changed.status === 200 && changed.json?.settings?.mentor_model?.value === 'claude-opus-5-5' &&
       changed.json.settings.mentor_model.changedBy === 'mentor-one' && changed.json.history.length === 3)
     const meAfter = await call('/api/me', { token: studentToken })
     check('a new daily limit applies right away', meAfter.json?.dailyLimitUsd === 3.5)
     const before = requests.filter(r => r.body.stream).length
     const newConversation = await call('/api/conversations', { token: studentToken, method: 'POST', body: { workspace: '321-Rebuilt-2026' } })
     await turn(studentToken, newConversation.json?.id, { message: 'what does a command do?' })
-    const sonnetCall = requests.filter(r => r.body.stream)[before]?.body
-    check('a new conversation uses the new model and effort', sonnetCall?.model === 'claude-sonnet-5-5' && sonnetCall?.output_config?.effort === 'low', `${sonnetCall?.model} ${sonnetCall?.output_config?.effort}`)
+    const changedCall = requests.filter(r => r.body.stream)[before]?.body
+    check('a new conversation uses the new model and effort', changedCall?.model === 'claude-opus-5-5' && changedCall?.output_config?.effort === 'low', `${changedCall?.model} ${changedCall?.output_config?.effort}`)
     const oldBefore = requests.filter(r => r.body.stream).length
     await turn(studentToken, conversationId, { message: 'thanks!' })
-    check('a conversation already going keeps its model', requests.filter(r => r.body.stream)[oldBefore]?.body?.model === 'claude-opus-5-5')
+    check('a conversation already going keeps its model', requests.filter(r => r.body.stream)[oldBefore]?.body?.model === 'claude-sonnet-5-6')
     const reset = await call('/admin/api/settings', { cookie, method: 'PATCH', body: { mentor_model: null, mentor_effort: null, daily_limit_usd: null }, headers: adminHeaders })
-    check('settings go back to the defaults', reset.json?.settings?.mentor_model?.value === 'claude-opus-5-5' && reset.json.settings.mentor_model.fromDashboard === false &&
+    check('settings go back to the defaults', reset.json?.settings?.mentor_model?.value === 'claude-sonnet-5-6' && reset.json.settings.mentor_model.fromDashboard === false &&
       reset.json.history[0]?.value === null)
 
     const off = await call(`/admin/api/users/${studentRow?.id}`, { cookie, method: 'PATCH', body: { active: false }, headers: adminHeaders })

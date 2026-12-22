@@ -24,7 +24,7 @@
     "MENTOR_GITHUB_LOGINS": "isriah",
     // Members of this GitHub org can sign in as students without being added by hand. Empty: roster only.
     "GITHUB_ORG": "RoboLancers",
-    "MENTOR_MODEL": "claude-opus-5-5",
+    "MENTOR_MODEL": "claude-sonnet-5-6",
     "MENTOR_EFFORT": "medium",
     "SCREEN_MODEL": "claude-haiku-5-5",
     // Spending days and months start at midnight in this time zone (daylight saving included).

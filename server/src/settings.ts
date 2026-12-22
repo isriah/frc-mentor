@@ -8,7 +8,8 @@ import { HttpError } from './http'
 
 export const MODEL_CHOICES = [
   { id: 'claude-opus-5-5', label: 'Claude Opus 5.5', note: 'Best answers, highest cost' },
-  { id: 'claude-sonnet-5-5', label: 'Claude Sonnet 5.5', note: 'Strong answers, about half the cost of Opus' },
+  { id: 'claude-sonnet-5-6', label: 'Claude Sonnet 5.6', note: 'Strong answers, half the price per token of Opus' },
+  { id: 'claude-sonnet-5-5', label: 'Claude Sonnet 5.5', note: 'The previous Sonnet, same price' },
   { id: 'claude-haiku-5-5', label: 'Claude Haiku 5.5', note: 'Fastest and cheapest, simpler web tools' },
 ] as const
 

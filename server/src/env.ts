@@ -51,7 +51,7 @@ function numberOr(value: string | undefined, fallback: number): number {
 export function config(env: Env): Config {
   const effort = (env.MENTOR_EFFORT ?? '').trim() as Effort
   return {
-    mentorModel: env.MENTOR_MODEL?.trim() || 'claude-opus-5-5',
+    mentorModel: env.MENTOR_MODEL?.trim() || 'claude-sonnet-5-6',
     mentorEffort: EFFORTS.includes(effort) ? effort : 'medium',
     screenModel: env.SCREEN_MODEL?.trim() || 'claude-haiku-5-5',
     dailyLimitUsd: numberOr(env.DAILY_LIMIT_USD, 2),
