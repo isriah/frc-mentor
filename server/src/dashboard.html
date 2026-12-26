@@ -165,6 +165,12 @@
   .settings .field { display: flex; flex-direction: column; gap: 4px; }
   .settings .field > :first-child { max-width: 320px; }
   @media (max-width: 560px) { .settings { grid-template-columns: 1fr; gap: 4px; } .settings > label { padding-top: 10px; } }
+  .plan-form { display: grid; gap: 12px; }
+  .plan-form label { font-weight: 600; display: grid; gap: 4px; }
+  .plan-form label > input { max-width: 420px; width: 100%; font-weight: 400; }
+  .plan-form textarea { width: 100%; min-height: 320px; resize: vertical; font: 13px/1.5 ui-monospace, Consolas, monospace; }
+  .plan-tasks { margin: 6px 0 0; padding-left: 18px; }
+  .plan-tasks .task { margin-left: 16px; }
   .empty { color: var(--muted); padding: 24px 0; text-align: center; }
   .secret { font-family: ui-monospace, Consolas, monospace; background: var(--wash); padding: 8px 10px; border-radius: 6px; overflow-wrap: anywhere; }
   .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
@@ -178,6 +184,7 @@
     <button data-tab="flags">Flags <span class="count" id="flag-count" hidden></span></button>
     <button data-tab="conversations">Conversations</button>
     <button data-tab="roster">Roster</button>
+    <button data-tab="projects">Projects</button>
     <button data-tab="reports">Reports</button>
     <button data-tab="settings">Settings</button>
   </nav>
@@ -299,6 +306,7 @@ async function render() {
     else if (state.tab === 'flags') await renderFlags()
     else if (state.tab === 'conversations') await renderConversations()
     else if (state.tab === 'roster') await renderRoster()
+    else if (state.tab === 'projects') await renderProjects()
     else if (state.tab === 'reports') await renderReports()
     else if (state.tab === 'settings') await renderSettings()
   } catch (error) {
@@ -616,6 +624,100 @@ async function renderRoster() {
             h('button', { class: 'link', onclick: () => patch(user, { active: !user.active }) }, user.active ? 'Turn off' : 'Turn on'))))
       }),
       { empty: 'No one on the roster yet.' })))
+}
+
+// ---- Projects ----
+
+async function renderProjects() {
+  const plans = await api('/plans')
+  let editing = null
+
+  const title = h('input', { type: 'text', maxlength: 120, required: true, placeholder: 'Bunnybots code tasks' })
+  const workspace = h('input', { type: 'text', maxlength: 200, placeholder: '321-Rebuilt-2026' })
+  const content = h('textarea', { required: true, spellcheck: 'true', 'aria-label': 'Plan text',
+    placeholder: '## 1. Simulation\n\n### S1. Start the robot code on your laptop (small)\n\nWhat is happening, where to look, and when it is done.' })
+  const heading = h('h2', {}, 'Add a plan')
+  const message = h('span', { class: 'note', role: 'status' })
+  const save = h('button', { class: 'btn primary', type: 'submit' }, 'Add plan')
+  const cancel = h('button', { class: 'btn', type: 'button', hidden: true, onclick: () => clear() }, 'Cancel')
+  const say = (text, bad) => { message.textContent = text; message.className = bad ? 'error' : 'note' }
+
+  const saved = { title: '', workspace: '', content: '' }
+  const dirty = () => title.value !== saved.title || workspace.value !== saved.workspace || content.value !== saved.content
+  const okToReplace = () => !dirty() || confirm('Discard the changes in the form?')
+  const fill = (plan, text) => {
+    editing = plan
+    Object.assign(saved, { title: plan ? plan.title : '', workspace: (plan && plan.workspace) || '', content: plan ? plan.content : '' })
+    title.value = saved.title
+    workspace.value = saved.workspace
+    content.value = saved.content
+    // Browsers normalize line endings in a textarea, so compare against what it now holds.
+    saved.content = content.value
+    heading.textContent = plan ? `Edit "${plan.title}"` : 'Add a plan'
+    save.textContent = plan ? 'Save changes' : 'Add plan'
+    cancel.hidden = !plan
+    say(text || '')
+  }
+  const clear = () => { if (okToReplace()) fill(null) }
+
+  const file = h('input', { type: 'file', accept: '.md,.markdown,.txt', 'aria-label': 'Fill the plan from a Markdown file', onchange: async () => {
+    const picked = file.files[0]
+    file.value = ''
+    if (!picked || (content.value.trim() && !confirm(`Replace the text below with ${picked.name}?`))) return
+    content.value = await picked.text()
+    say(`Filled in from ${picked.name}. Not saved yet.`)
+  } })
+
+  const form = h('form', { class: 'card plan-form', onsubmit: async event => {
+    event.preventDefault()
+    save.disabled = true
+    try {
+      const body = JSON.stringify({ title: title.value, workspace: workspace.value, content: content.value })
+      const result = editing ? await api(`/plans/${editing.id}`, { method: 'PATCH', body }) : await api('/plans', { method: 'POST', body })
+      fill(null, `Saved "${result.title}". ${result.active ? 'New conversations will use it.' : 'It\'s turned off, so the mentor won\'t use it.'}`)
+      await refresh()
+    } catch (error) { say(error.message, true) } finally { save.disabled = false }
+  } },
+    h('label', {}, 'Title', title),
+    h('label', {}, 'Project folder', workspace, h('span', { class: 'note', style: 'font-weight:400' }, 'The robot project\'s folder name in VS Code. Leave it empty if the plan isn\'t about one project.')),
+    h('div', {},
+      h('div', { class: 'toolbar', style: 'margin-bottom:6px' }, h('strong', {}, 'Plan'), h('span', { class: 'note' }, 'in Markdown. Paste it here, or fill it from a file:'), file),
+      content,
+      h('div', { class: 'note' }, 'Use ## for sections and ### for tasks. Students can get the mentor to repeat anything in a plan, so leave out answers and student names.')),
+    h('div', { style: 'display:flex;gap:8px;align-items:center;flex-wrap:wrap' }, save, cancel, message))
+
+  const listBox = h('div', { class: 'card' })
+  const refresh = async rows => {
+    rows = rows || (await api('/plans'))
+    const change = async action => { try { await action(); await refresh() } catch (error) { say(error.message, true) } }
+    listBox.replaceChildren(table([['Plan'], ['Project folder'], ['Status'], ['Changed'], ['']], rows.map(plan => h('tr', { class: plan.active ? null : 'inactive' },
+      h('td', {}, plan.title, h('details', {},
+        h('summary', { class: 'note' }, `${plan.headings.length} heading${plan.headings.length === 1 ? '' : 's'} the mentor sees first`),
+        plan.headings.length
+          ? h('ul', { class: 'plan-tasks' }, plan.headings.map(item => h('li', { class: item.level === 3 ? 'task' : null }, item.text)))
+          : h('p', { class: 'note' }, 'None. Add ## or ### headings, so the mentor can tell what the plan covers.'))),
+      h('td', {}, plan.workspace || h('span', { class: 'note' }, 'any')),
+      h('td', {}, plan.active ? 'On' : 'Off'),
+      h('td', { title: fullTime(plan.updated_at) }, when(plan.updated_at), plan.updated_by ? h('div', { class: 'note' }, `by ${plan.updated_by}`) : null),
+      h('td', {}, h('div', { style: 'display:flex;gap:10px;white-space:nowrap' },
+        h('button', { class: 'link', onclick: async () => {
+          if (!okToReplace()) return
+          try { fill(await api(`/plans/${plan.id}`)); heading.scrollIntoView(); title.focus({ preventScroll: true }) } catch (error) { say(error.message, true) }
+        } }, 'Edit'),
+        h('button', { class: 'link', onclick: () => change(() => api(`/plans/${plan.id}`, { method: 'PATCH', body: JSON.stringify({ active: !plan.active }) })) }, plan.active ? 'Turn off' : 'Turn on'),
+        h('button', { class: 'link', onclick: () => {
+          if (!confirm(`Delete "${plan.title}"? This can't be undone. To keep it for later, turn it off instead.`)) return
+          change(async () => {
+            await api(`/plans/${plan.id}`, { method: 'DELETE' })
+            if (editing && editing.id === plan.id) fill(null)
+          })
+        } }, 'Delete'))))), { empty: 'No plans yet.' }))
+  }
+  await refresh(plans)
+  main.replaceChildren(
+    h('h2', {}, 'Work plans'),
+    h('p', { class: 'note' }, 'The mentor sees the headings of every plan that\'s on when a student starts a conversation, and reads the whole plan when they work on one of its tasks. Conversations already going when you add a plan won\'t have it listed.'),
+    listBox, heading, form)
 }
 
 // ---- Settings ----

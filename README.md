@@ -303,6 +303,7 @@ Students then open the panel, sign in with GitHub, and accept the notice. Select
 ### Mentor review and reports
 
 - **Dashboard.** **FRC Mentor: Open mentor dashboard** opens a one-time sign-in link in your browser. It has an overview (cost per day, limits, activity), the flag queue, every conversation with the tools the mentor used, the roster, and the mentor's notes on each student.
+- **Work plans.** On the dashboard's **Projects** tab, add a plan of tasks in Markdown: `##` for sections, `###` for tasks, and under each task what's happening, where to look and when it's done. Give the robot project's folder name if it's about one robot, and say in the plan what that robot is if `ref-season` describes a different one. The mentor starts each new conversation with the headings of every plan that's on, and reads the full plan when a student works on a task. Students can get it to repeat anything in a plan, so leave out answers and names. A report token can also add plans (`POST /admin/api/plans` with `title`, `content` and `workspace`, and the `x-frc-mentor: 1` header). Plans you keep in `plans/` here are git-ignored.
 - **Weekly report.** On the dashboard's **Reports** tab, create a report token. Set `FRC_MENTOR_URL` and `FRC_MENTOR_TOKEN` where you run Claude Code, then run `/frc-mentor-tools:usage-report` in this repo. It summarizes topics, what to teach next, mentor mistakes (as draft eval cases), safety counts and cost. Reports save to `reports/`, which is git-ignored.
 
 ### Updating

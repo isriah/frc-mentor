@@ -4,6 +4,7 @@ import { Db, type Conversation, type NewFlag, type PinnedSettings } from './db'
 import { type Config, type Effort, type Env } from './env'
 import { contentForHistory, longestJavaBlock, MAX_JAVA_LINES, replyText } from './history'
 import { HttpError, json, readJson } from './http'
+import { formatPlanList } from './plans'
 import { contextTokens, usageTotals } from './pricing'
 import { findSkill, studentMessageText, SYSTEM_PROMPT, type IdeContext } from './prompt'
 import { decideForMentor, decideForStudent, screen } from './screening'
@@ -268,6 +269,7 @@ async function acceptStudentMessage(turn: Turn, rawMessage: unknown, rawContext:
     message,
     context: parseContext(rawContext),
     notes: isFirstMessage ? await db.getNotes(user.id) : null,
+    plans: isFirstMessage ? formatPlanList(await db.activePlans(), conversation.workspace) : undefined,
     isFirstMessage,
   })
   // A turn left waiting on tool results (the student closed VS Code, say) is closed out first.
@@ -313,6 +315,7 @@ async function runModel(turn: Turn): Promise<void> {
         severity: 'low',
         detail: `${title}\n\n${body}`,
       }),
+    activePlans: () => db.activePlans(),
   }
 
   const pinned = await pinnedFor(db, settings, conversation)
@@ -392,6 +395,8 @@ async function runModel(turn: Turn): Promise<void> {
       if (block.name === 'load_skill' && typeof input.name === 'string') {
         const skill = findSkill(input.name)
         await send({ type: 'status', text: `Loading ${REFERENCE_NAMES[skill?.name ?? ''] ?? `the ${skill?.name ?? input.name} steps`}` })
+      } else if (block.name === 'load_plan') {
+        await send({ type: 'status', text: 'Reading the team plan' })
       } else if (block.name === 'update_notes') {
         await send({ type: 'status', text: 'Updating notes' })
       } else if (block.name === 'file_feedback') {

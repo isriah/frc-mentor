@@ -51,7 +51,8 @@ export function toolActivity(content: readonly ContentBlockParam[]): string[] {
   for (const block of content) {
     if (block.type === 'tool_use' || block.type === 'server_tool_use') {
       const input = (block.input ?? {}) as Record<string, unknown>
-      const detail = input.path ?? input.pattern ?? input.name ?? input.query ?? input.url ?? input.file_name ?? input.title
+      const plan = block.name === 'load_plan' && typeof input.id === 'number' ? String(input.id) : undefined
+      const detail = plan ?? input.path ?? input.pattern ?? input.name ?? input.query ?? input.url ?? input.file_name ?? input.title
       activity.push(typeof detail === 'string' ? `${block.name}: ${detail}` : block.name)
     }
   }

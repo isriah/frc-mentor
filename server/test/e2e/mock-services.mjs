@@ -28,6 +28,10 @@ function mentorScript(messages) {
     const calls = messages.flatMap(m => (m.role === 'assistant' && Array.isArray(m.content) ? m.content : [])).filter(b => b.type === 'tool_use' && b.name === name)
     return results.find(r => calls.some(c => c.id === r.tool_use_id))
   }
+  if (results.length === 0 && /TRIGGER_PLAN/.test(textOf(last.content))) {
+    const id = Number(/Plan (\d+):/.exec(textOf(last.content))?.[1] ?? 999)
+    return { blocks: [{ type: 'tool_use', name: 'load_plan', input: { id } }], stop: 'tool_use' }
+  }
   if (results.length === 0) {
     return {
       blocks: [

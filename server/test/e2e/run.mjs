@@ -258,6 +258,39 @@ async function main() {
     check('settings go back to the defaults', reset.json?.settings?.mentor_model?.value === 'claude-sonnet-5-6' && reset.json.settings.mentor_model.fromDashboard === false &&
       reset.json.history[0]?.value === null)
 
+    // ---- Work plans ----
+    const firstMessages = async (workspace, message) => {
+      const from = requests.filter(r => r.body.stream).length
+      const started = await call('/api/conversations', { token: studentToken, method: 'POST', body: { workspace } })
+      const reply = await turn(studentToken, started.json?.id, { message })
+      const sent = requests.filter(r => r.body.stream).slice(from).map(r => r.body)
+      return { id: started.json?.id, events: reply.events, sent, text: sent[0]?.messages?.[0]?.content?.[0]?.text ?? '' }
+    }
+    const planBody = { title: 'Elevator tasks', workspace: '321-Test', content: '## Elevator\n\n### H1. Hold position (large)\n\n**Done when:** it stays at its last target.' }
+    const studentPlan = await call('/admin/api/plans', { token: studentToken, method: 'POST', body: planBody, headers: adminHeaders })
+    check("a student can't add a plan", studentPlan.status === 401 || studentPlan.status === 403)
+    const emptyPlan = await call('/admin/api/plans', { cookie, method: 'POST', body: { title: 'No text' }, headers: adminHeaders })
+    check('a plan needs a title and text', emptyPlan.status === 400)
+    const plan = await call('/admin/api/plans', { token: token.json?.token, method: 'POST', body: planBody, headers: adminHeaders })
+    check('a mentor adds a plan, here with a report token', plan.status === 201 && plan.json?.active === 1 && plan.json.workspace === '321-Test')
+    const planned = await firstMessages('321-test', 'TRIGGER_PLAN help me with H1')
+    check('a new conversation lists the plan and its tasks', planned.text.includes('<project_plans>') && planned.text.includes('H1. Hold position') && !planned.text.includes('last target'))
+    const loaded = planned.sent[1]?.messages?.at(-1)?.content?.find(b => b.type === 'tool_result')
+    check('the mentor can load the whole plan', planned.events.some(e => e.type === 'status' && /plan/.test(e.text)) && !loaded?.is_error && String(loaded?.content).includes('it stays at its last target'))
+    const planTranscript = await call(`/admin/api/conversations/${planned.id}`, { cookie })
+    check('the transcript shows which plan was loaded', planTranscript.json?.messages?.some(m => m.tools.includes(`load_plan: ${plan.json?.id}`)))
+    const otherProject = await firstMessages('321-Other', 'hi')
+    check('a plan for another project gets one line, without its tasks', otherProject.text.includes('Elevator tasks') && !otherProject.text.includes('H1. Hold'))
+    const planOff = await call(`/admin/api/plans/${plan.json?.id}`, { cookie, method: 'PATCH', body: { active: false }, headers: adminHeaders })
+    check('turning a plan off keeps its text', planOff.status === 200 && planOff.json?.active === 0 && planOff.json.content === planBody.content && planOff.json.title === planBody.title)
+    const withoutPlan = await firstMessages('321-Test', 'hi')
+    check('a plan that is off is not mentioned', withoutPlan.text !== '' && !withoutPlan.text.includes('project_plans'))
+    const planList = await call('/admin/api/plans', { cookie })
+    check('the dashboard lists every plan with its headings', planList.json?.length === 1 && planList.json[0].headings.length === 2 && planList.json[0].updated_by === 'mentor-one')
+    const planGone = await call(`/admin/api/plans/${plan.json?.id}`, { cookie, method: 'DELETE', headers: adminHeaders })
+    const planMissing = await call(`/admin/api/plans/${plan.json?.id}`, { cookie })
+    check('a mentor deletes a plan', planGone.status === 200 && planMissing.status === 404)
+
     const off = await call(`/admin/api/users/${studentRow?.id}`, { cookie, method: 'PATCH', body: { active: false }, headers: adminHeaders })
     const afterOff = await call('/api/me', { token: studentToken })
     check('turning a student off signs them out', off.status === 200 && afterOff.status === 401)

@@ -2,6 +2,11 @@
 
 Bump `version` in `plugins/frc-mentor/.claude-plugin/plugin.json` with every change you want users to receive. Users stay on their installed version until it changes.
 
+## Server: work plans for students (2026-12-22)
+
+- **Mentors can give the extension's mentor a work plan.** The dashboard's new **Projects** tab takes a Markdown plan of tasks, for one robot project or any. The mentor sees the headings of each plan that's on when a conversation starts, reads the whole plan when a student works on one of its tasks, and coaches them toward its "done when" without writing the code. Plans can be edited, turned off or deleted.
+- Needs a database update before the deploy: `npm run db:migrate:remote`, then `npm run deploy`. No extension update needed. The Claude Code plugin doesn't use plans.
+
 ## Server: Sonnet 5.6 by default (2026-12-22)
 
 - **The extension's mentor now defaults to Claude Sonnet 5.6** at medium effort, instead of Opus 5.5, at half the price per token. It's also a choice on the dashboard's **Settings** tab; Opus 5.5, Sonnet 5.5 and Haiku 5.5 are still there. A model already picked on the dashboard overrides this default until someone presses **Use default**. Takes effect for new conversations after a deploy. No extension update needed.

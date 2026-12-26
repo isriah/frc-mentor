@@ -5,6 +5,9 @@ plugins/frc-mentor/evals/results/
 digests/
 reports/
 
+# Work plans for the dashboard's Projects tab. They describe the team's private robot code.
+plans/
+
 # FRC Mentor server and extension: dependencies, build output, local state, secrets
 node_modules/
 server/src/generated/

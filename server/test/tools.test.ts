@@ -1,5 +1,6 @@
 import type Anthropic from '@anthropic-ai/sdk'
 import { describe, expect, it, vi } from 'vitest'
+import type { Plan } from '../src/plans'
 import { checkClientToolInput, planToolCalls, runServerTool, toolsFor } from '../src/tools'
 
 type Block = Anthropic.Beta.Messages.BetaContentBlock
@@ -55,7 +56,22 @@ describe('checkClientToolInput', () => {
 })
 
 describe('runServerTool', () => {
-  const deps = { saveNotes: vi.fn(async () => {}), fileFeedback: vi.fn(async () => 42) }
+  const plan: Plan = {
+    id: 3, title: 'Elevator tasks', workspace: 'robot', content: '### H1. Hold position', active: 1, created_at: '2026-12-22 10:00:00', updated_at: '2026-12-22 10:00:00',
+  }
+  const deps = { saveNotes: vi.fn(async () => {}), fileFeedback: vi.fn(async () => 42), activePlans: vi.fn(async () => [plan]) }
+
+  it('loads a plan by number, and names the active ones when the number is wrong', async () => {
+    const load = (id: unknown) => runServerTool(toolUse('p', 'load_plan', { id }) as Anthropic.Beta.Messages.BetaToolUseBlock, deps)
+    const found = await load(3)
+    expect(found.is_error).toBeFalsy()
+    expect(String(found.content)).toContain('### H1. Hold position')
+    const missing = await load(9)
+    expect(missing.is_error).toBe(true)
+    expect(String(missing.content)).toContain('3 (Elevator tasks)')
+    deps.activePlans.mockResolvedValueOnce([])
+    expect(String((await load(3)).content)).toContain('no active plans')
+  })
 
   it('loads a skill', async () => {
     const result = await runServerTool(toolUse('x', 'load_skill', { name: 'ref-style-guide' }) as Anthropic.Beta.Messages.BetaToolUseBlock, deps)

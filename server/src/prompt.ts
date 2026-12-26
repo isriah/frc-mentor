@@ -103,6 +103,8 @@ export interface StudentTurn {
   context?: IdeContext
   // Included with the first message of each conversation only, so the cached prefix never changes.
   notes?: string | null
+  // The team's active work plans (formatPlanList). Also with the first message only.
+  plans?: string
   isFirstMessage: boolean
 }
 
@@ -112,6 +114,9 @@ export function studentMessageText(turn: StudentTurn): { text: string; skill?: s
   if (turn.isFirstMessage) {
     const notes = turn.notes?.trim()
     parts.push(`<student_notes>\n${notes || '(No notes yet. This may be your first conversation with this student.)'}\n</student_notes>`)
+    if (turn.plans) {
+      parts.push(turn.plans)
+    }
   }
   const ide = formatIdeContext(turn.context)
   if (ide) {

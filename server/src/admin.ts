@@ -3,6 +3,7 @@ import type { Db, Role } from './db'
 import { config, EFFORTS, type Env } from './env'
 import { toolActivity } from './history'
 import { HttpError, json, optionalString, readJson } from './http'
+import { parsePlanFields, planHeadings } from './plans'
 import { liveConfig, MODEL_CHOICES, normalizeSetting, SETTING_KEYS, type SettingKey } from './settings'
 import { localDate, startOfMonth, startOfToday, timeZoneName } from './time'
 
@@ -138,6 +139,41 @@ async function updateSettings(request: Request, env: Env, db: Db, me: AuthedUser
     await db.setSetting(key, value, me.id)
   }
   return getSettings(env, db)
+}
+
+/** GET /admin/api/plans: every plan, with the headings the mentor sees before loading it. */
+async function listPlans(db: Db): Promise<Response> {
+  const plans = await db.listPlans()
+  return json(plans.map(({ content, ...plan }) => ({ ...plan, characters: content.length, headings: planHeadings(content) })))
+}
+
+async function planDetail(db: Db, id: number, status = 200): Promise<Response> {
+  const plan = await db.getPlan(id)
+  if (!plan) {
+    throw new HttpError(404, 'not_found', 'No plan with that id.')
+  }
+  return json(plan, status)
+}
+
+/** POST /admin/api/plans: { title, content, workspace?, active? } */
+async function addPlan(request: Request, db: Db, me: AuthedUser): Promise<Response> {
+  const { title, content, workspace = null, active = true } = parsePlanFields(await readJson(request))
+  if (title === undefined || content === undefined) {
+    throw new HttpError(400, 'bad_plan', 'A plan needs a title and its text.')
+  }
+  return planDetail(db, await db.addPlan({ title, content, workspace, active }, me.id), 201)
+}
+
+/** PATCH /admin/api/plans/:id: any of the fields above. */
+async function updatePlan(request: Request, db: Db, me: AuthedUser, id: number): Promise<Response> {
+  const changes = parsePlanFields(await readJson(request))
+  const plan = await db.getPlan(id)
+  if (!plan) {
+    throw new HttpError(404, 'not_found', 'No plan with that id.')
+  }
+  const current = { title: plan.title, workspace: plan.workspace, content: plan.content, active: plan.active === 1 }
+  await db.updatePlan(id, { ...current, ...changes }, me.id)
+  return planDetail(db, id)
 }
 
 async function addUser(request: Request, db: Db): Promise<Response> {
@@ -381,6 +417,24 @@ export async function handleAdmin(request: Request, env: Env, db: Db, me: Authed
   }
   if (path === '/settings' && method === 'PATCH') {
     return updateSettings(request, env, db, me)
+  }
+  if (path === '/plans' && method === 'GET') {
+    return listPlans(db)
+  }
+  if (path === '/plans' && method === 'POST') {
+    return addPlan(request, db, me)
+  }
+  if ((match = /^\/plans\/(\d+)$/.exec(path)) && method === 'GET') {
+    return planDetail(db, Number(match[1]))
+  }
+  if ((match = /^\/plans\/(\d+)$/.exec(path)) && method === 'PATCH') {
+    return updatePlan(request, db, me, Number(match[1]))
+  }
+  if ((match = /^\/plans\/(\d+)$/.exec(path)) && method === 'DELETE') {
+    if (!(await db.deletePlan(Number(match[1])))) {
+      throw new HttpError(404, 'not_found', 'No plan with that id.')
+    }
+    return json({ deleted: true })
   }
   if (path === '/users' && method === 'GET') {
     return json(await db.rosterSummary(startOfToday((await liveConfig(env, db)).timeZone)))

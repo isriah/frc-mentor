@@ -1,5 +1,6 @@
 import type Anthropic from '@anthropic-ai/sdk'
 import { SANDBOX_EXTENSIONS, sandboxTypesText } from '../../plugins/frc-mentor/hooks/shared'
+import { formatPlan, type Plan } from './plans'
 import { SKILLS, findSkill } from './prompt'
 
 type ToolUnion = Anthropic.Beta.Messages.BetaToolUnion
@@ -11,7 +12,7 @@ type ToolResult = Anthropic.Beta.Messages.BetaToolResultBlockParam
 export const CLIENT_TOOLS = new Set(['read_file', 'find_files', 'search_code', 'get_diagnostics', 'write_sandbox_file'])
 
 // Tools the server runs itself.
-export const SERVER_TOOLS = new Set(['load_skill', 'update_notes', 'file_feedback'])
+export const SERVER_TOOLS = new Set(['load_skill', 'load_plan', 'update_notes', 'file_feedback'])
 
 // A plain file name (no folders) with one of the teaching-file types the plugin and extension share.
 export const SANDBOX_FILE_NAME = new RegExp(`^[A-Za-z0-9][\\w.-]{0,79}\\.(${SANDBOX_EXTENSIONS.join('|')})$`, 'i')
@@ -93,6 +94,16 @@ const CUSTOM_TOOLS: ToolUnion[] = [
       type: 'object',
       properties: { name: { type: 'string', enum: skillNames } },
       required: ['name'],
+    },
+  },
+  {
+    name: 'load_plan',
+    description:
+      "Read one of the team's work plans in full, by its number from the <project_plans> list. Load it before helping with one of its tasks or answering questions about it.",
+    input_schema: {
+      type: 'object',
+      properties: { id: { type: 'integer', minimum: 1, description: 'The plan number' } },
+      required: ['id'],
     },
   },
   {
@@ -202,6 +213,7 @@ export function checkClientToolInput(name: string, input: Record<string, unknown
 export interface ServerToolDeps {
   saveNotes(notes: string): Promise<void>
   fileFeedback(title: string, body: string): Promise<number>
+  activePlans(): Promise<Plan[]>
 }
 
 /** Runs a server-side tool and returns its result block. */
@@ -216,6 +228,15 @@ export async function runServerTool(block: ToolUseBlock, deps: ServerToolDeps): 
       // Skills loaded by the model take no arguments, so $ARGUMENTS means "see the student's message".
       const body = skill.body.replaceAll('$ARGUMENTS', "(see the student's message)")
       return { type: 'tool_result', tool_use_id: block.id, content: body }
+    }
+    case 'load_plan': {
+      const plans = await deps.activePlans()
+      const plan = plans.find(candidate => candidate.id === input.id)
+      if (!plan) {
+        const available = plans.map(candidate => `${candidate.id} (${candidate.title})`).join(', ')
+        return errorResult(block.id, available ? `No active plan with that number. Active plans: ${available}` : 'The team has no active plans right now.')
+      }
+      return { type: 'tool_result', tool_use_id: block.id, content: formatPlan(plan) }
     }
     case 'update_notes': {
       const notes = typeof input.notes === 'string' ? input.notes.trim() : ''

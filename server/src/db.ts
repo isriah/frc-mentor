@@ -1,3 +1,4 @@
+import type { Plan, PlanFields } from './plans'
 import type { UsageTotals } from './pricing'
 
 // Times are SQLite's datetime('now') format, in UTC: "2026-10-30 14:05:00".
@@ -474,6 +475,53 @@ export class Db {
       .bind(limit)
       .all()
     return results
+  }
+
+  // ---- Work plans ----
+
+  /** Every plan, active ones first, for the dashboard. */
+  async listPlans(): Promise<(Plan & { updated_by: string | null })[]> {
+    const { results } = await this.db
+      .prepare(
+        `SELECT p.id, p.title, p.workspace, p.content, p.active, p.created_at, p.updated_at, u.github_login AS updated_by
+           FROM plans p LEFT JOIN users u ON u.id = p.updated_by ORDER BY p.active DESC, p.id DESC`,
+      )
+      .all<Plan & { updated_by: string | null }>()
+    return results
+  }
+
+  async activePlans(): Promise<Plan[]> {
+    const { results } = await this.db
+      .prepare('SELECT id, title, workspace, content, active, created_at, updated_at FROM plans WHERE active = 1 ORDER BY id')
+      .all<Plan>()
+    return results
+  }
+
+  getPlan(id: number): Promise<Plan | null> {
+    return this.db
+      .prepare('SELECT id, title, workspace, content, active, created_at, updated_at FROM plans WHERE id = ?')
+      .bind(id)
+      .first<Plan>()
+  }
+
+  async addPlan(fields: PlanFields, userId: number): Promise<number> {
+    const row = await this.db
+      .prepare('INSERT INTO plans (title, workspace, content, active, updated_by) VALUES (?, ?, ?, ?, ?) RETURNING id')
+      .bind(fields.title, fields.workspace, fields.content, fields.active ? 1 : 0, userId)
+      .first<{ id: number }>()
+    return row!.id
+  }
+
+  async updatePlan(id: number, fields: PlanFields, userId: number): Promise<void> {
+    await this.db
+      .prepare("UPDATE plans SET title = ?, workspace = ?, content = ?, active = ?, updated_by = ?, updated_at = datetime('now') WHERE id = ?")
+      .bind(fields.title, fields.workspace, fields.content, fields.active ? 1 : 0, userId, id)
+      .run()
+  }
+
+  async deletePlan(id: number): Promise<boolean> {
+    const result = await this.db.prepare('DELETE FROM plans WHERE id = ?').bind(id).run()
+    return result.meta.changes > 0
   }
 
   // ---- Notes ----
